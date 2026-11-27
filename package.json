@@ -3,14 +3,18 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "opportunities:sync": "node --env-file-if-exists=.env scripts/sync-opportunities.mjs",
+    "predev": "npm run opportunities:sync",
     "dev": "astro dev",
+    "prebuild": "npm run opportunities:sync",
     "build": "astro build",
     "preview": "astro preview"
   },
   "dependencies": {
-    "astro": "^5.0.0",
+    "astro": "^7.4.1",
     "chart.js": "^4.4.0",
+    "cytoscape": "^3.30.0",
     "leaflet": "^1.9.4",
-    "cytoscape": "^3.30.0"
+    "node": ">=22.23.4"
   }
 }

@@ -58,11 +58,8 @@ const demoMentors: Mentor[] = [
   },
 ];
 
-// Mentorët vijnë nga fleta e anëtarëve (kolona "mentor"), sinkronizuar në build nga
-// scripts/sync-mentors-sheet.mjs në src/data/mentors.json (i injoruar nga git).
-// glob() në vend të import-it të drejtpërdrejtë, që build-i të mos ndalojë kur skedari mungon.
 const synced = (Object.values(
-  import.meta.glob('./mentors.json', { eager: true, import: 'default' }),
+  import.meta.glob('./opportunities.json', { eager: true, import: 'default' }),
 )[0] ?? []) as Mentor[];
 
 // Renditur alfabetikisht sipas emrit (me rregullat e shqipes, p.sh. Ç pas C).

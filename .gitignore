@@ -40,9 +40,7 @@ pnpm-debug.log*
 # Generated Cloudflare types
 worker-configuration.d.ts
 
-# Mentor profiles are synced at build time from the private members sheet
-# (see scripts/sync-mentors-sheet.mjs) — don't commit member data.
-src/data/mentors.json
+src/data/opportunities.json
 
 # Local Python environments and caches
 venv/
