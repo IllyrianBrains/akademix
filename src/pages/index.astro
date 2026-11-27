@@ -1,0 +1,196 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import MentorMap from "../components/MentorMap.astro";
+import MentorNetworkGraph from "../components/MentorNetworkGraph.astro";
+import OpportunityCatalogue from "../components/OpportunityCatalogue.astro";
+import opportunities from "../data/opportunities";
+import "../styles/opportunities.css";
+import "../styles/profile-landing.css";
+import "../styles/landing.css";
+
+const base = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
+const peopleById = new Map();
+for (const opportunity of opportunities) {
+  const contact = opportunity.person;
+  if (contact.name) {
+    const personId = `${contact.name}|${contact.linkedinUrl}`;
+    const city = opportunity.location.split(",")[0].trim();
+    const person = peopleById.get(personId) ?? {
+      id: `${contact.name}|${contact.linkedinUrl}`,
+      name: contact.name,
+      initials: contact.name
+        .split(/\s+/)
+        .map((part) => part[0])
+        .join("")
+        .slice(0, 2),
+      role: contact.title,
+      location: opportunity.location,
+      city,
+      expertiseFields: opportunity.fields,
+      specialties: [],
+      fields: opportunity.fields,
+      languages: [],
+      bio: `Kontakt për ${opportunity.category.toLowerCase()}: ${opportunity.title}.`,
+      linkedin: contact.linkedinUrl,
+      available: true,
+      opportunityCount: 0,
+      fieldOpportunityCounts: {},
+      cityOpportunityCounts: {},
+      opportunities: [],
+    };
+    person.opportunityCount += 1;
+    for (const field of opportunity.fields) {
+      person.fieldOpportunityCounts[field] = (person.fieldOpportunityCounts[field] ?? 0) + 1;
+    }
+    person.cityOpportunityCounts[city] = (person.cityOpportunityCounts[city] ?? 0) + 1;
+    person.opportunities.push({ id: opportunity.id, fields: opportunity.fields, city });
+    person.expertiseFields = Object.keys(person.fieldOpportunityCounts);
+    peopleById.set(personId, person);
+  }
+}
+const networkPeople = [...peopleById.values()];
+const categoryLinks = [...new Set(opportunities.map((item) => item.category))].sort();
+const locationCount = new Set(opportunities.map((item) => item.location)).size;
+---
+
+<BaseLayout
+  title="Akademix · Mundësi dhe komunitet akademik"
+  description="Gjej Master, PhD, postdoc, praktika, trajnime dhe konferenca — bashkë me njerëz që mund të të ndihmojnë."
+>
+  <Header />
+  <main class="akademix-home">
+    <section class="home-hero">
+      <div class="container home-hero__inner">
+        <h1>
+          Mbështetje për aplikime. <br>
+
+        </h1>
+        <p class="home-hero__lead">
+          Nëse po nisni një rrugë në kërkim dhe keni nevojë për rishikim të dokumentave apo tezës për aplikime
+          për internship, masters, PhD, konferenca, funding.
+        </p>
+        <form
+          class="home-search"
+          action={`${base}#mundesite`}
+          method="get"
+          aria-label="Kërko mundësi akademike"
+        >
+          <label class="home-search__field">
+            <span class="home-search__label">Çfarë</span>
+            <span class="home-search__control">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="m16 16 5 5"></path>
+              </svg>
+              <input
+                type="search"
+                name="query"
+                placeholder="Fushë, program ose universitet"
+              />
+            </span>
+          </label>
+          <span class="home-search__divider" aria-hidden="true"></span>
+          <label class="home-search__field home-search__field--location">
+            <span class="home-search__label">Ku</span>
+            <span class="home-search__control">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"></path>
+                <circle cx="12" cy="10" r="2.5"></circle>
+              </svg>
+              <input
+                type="search"
+                name="location"
+                placeholder="Shtet ose qytet"
+              />
+            </span>
+          </label>
+          <button type="submit">
+            Kërko <span aria-hidden="true">→</span>
+          </button>
+        </form>
+
+        <div class="home-hero__stats" aria-label="Përmbledhje e katalogut">
+          <div>
+            <strong>{opportunities.length}</strong>
+            <span>mundësi në katalog</span>
+          </div>
+          <div>
+            <strong>{locationCount}</strong>
+            <span>vendndodhje</span>
+          </div>
+          <div>
+            <strong>{networkPeople.length}</strong>
+            <span>kontakte të lidhura me mundësitë</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <MentorMap opportunities={opportunities} />
+
+    <OpportunityCatalogue />
+
+    {networkPeople.length > 0 && (
+      <section
+        class="home-section network-section"
+        aria-labelledby="network-map-title"
+      >
+        <div class="container">
+          <header class="home-section__heading network-section__heading">
+            <div>
+              <p class="eyebrow eyebrow--dark">Rrjeti Akademix</p>
+              <h2 id="network-map-title">Njerëzit pas mundësive.</h2>
+            </div>
+            <p>
+              Shiko lidhjet mes kontakteve, fushave dhe qyteteve ku kemi njohuri
+              nga afër.
+            </p>
+          </header>
+          <MentorNetworkGraph mentors={networkPeople} entityLabel="Kontakt" />
+          <br>
+        </div>
+      </section>
+    )}
+<section class="home-section network-value" aria-labelledby="network-title">
+  <div class="container">
+    <header class="network-value__heading">
+      <p class="eyebrow eyebrow--dark">Jemi këtu për të ndihmuar</p>
+      <h2 id="network-title">Ke nevojë për ndihmë?<br>Na kontakto!</h2>
+      <p>
+        Përfito nga përvoja dhe ekspertiza e komunitetit tonë.
+      </p>
+    </header>
+    <div class="network-value__grid">
+      <article>
+        <span>01</span>
+        <h3>Aplikime dhe mundësi</h3>
+        <p>
+          Mbështetje për aplikime, studime, pozicione kërkimore
+          dhe zhvillim profesional.
+        </p>
+      </article>
+      <article>
+        <span>02</span>
+        <h3>Financime dhe grante</h3>
+        <p>
+          Orientim për mundësi financimi, bursa, grante
+          dhe përgatitje të propozimeve.
+        </p>
+      </article>
+      <article>
+        <span>03</span>
+        <h3>Lidhje dhe bashkëpunime</h3>
+        <p>
+          Gjej ekspertë, partnerë dhe bashkëpunëtorë
+          për idetë dhe projektet e tua.
+        </p>
+      </article>
+    </div>
+  </div>
+</section>
+
+  </main>
+  <Footer />
+</BaseLayout>

@@ -1,0 +1,36 @@
+---
+const base = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
+---
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer-main">
+      <div class="footer-brand">
+        <a href={base} aria-label="Akademix nga Illyrian Brains">
+          <img src={`${base}assets/logo.png`} alt="Illyrian Brains network" />
+        </a>
+        <p>
+          Akademix lidh mundësitë akademike me njerëzit që i njohin nga afër.
+        </p>
+      </div>
+      <nav class="footer-links" aria-label="Lidhjet në fund të faqes">
+        <a href={`${base}partneret/`}>Partnerët</a>
+        <a href="mailto:illyrianbrains@gmail.com?subject=Kontribut%20në%20Akademix">
+          Kontribuo
+        </a>
+        <a
+          href="https://github.com/illyrianbrains"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Open data ↗
+        </a>
+        <a href="mailto:illyrianbrains@gmail.com">Kontakt</a>
+      </nav>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Illyrian Brains Network</span>
+      <span>Të dhënat demo janë vetëm ilustrim.</span>
+    </div>
+  </div>
+</footer>

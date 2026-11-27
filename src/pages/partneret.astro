@@ -1,0 +1,184 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import '../styles/profile-landing.css';
+import '../styles/landing.css';
+
+const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
+---
+
+<BaseLayout
+  title="Partnerët · Akademix"
+  description="Organizatat që mbështesin Akademix me komunitet, dije, mentorim dhe mundësi akademike."
+>
+  <Header />
+  <main class="page akademix-home">
+    <section class="section section--coal hero partners-hero">
+      <div class="container">
+        <p class="eyebrow">Partnerët e Akademix</p>
+        <h1 id="partners-title">Partnerë që e bëjnë rrugëtimin më të lehtë.</h1>
+        <p class="hero__lead">
+          Organizata që sjellin komunitet, dije dhe mbështetje për akademikët
+          shqiptarë kudo në botë.
+        </p>
+      </div>
+    </section>
+
+    <section
+      class="home-section partners-section"
+      id="partneret"
+      aria-labelledby="partners-title"
+    >
+      <div class="container">
+        <div class="partners-grid">
+          <button
+            type="button"
+            class="partner-card"
+            data-partner-dialog="illyrian-brains-dialog"
+            aria-haspopup="dialog"
+            aria-label="Shiko më shumë për Illyrian Brains"
+          >
+            <span class="partner-card__logo-wrap partner-card__logo-wrap--dark">
+              <img src={`${base}assets/logo.png`} alt="Illyrian Brains" loading="lazy" />
+            </span>
+            <span class="partner-card__content">
+              <span class="partner-card__eyebrow"><span class="partner-card__status" aria-hidden="true"></span>Organizata themeluese</span>
+              <strong>Illyrian Brains</strong>
+              <span>
+                Rrjet që lidh profesionistë dhe akademikë shqiptarë për të
+                ndarë dije, përvojë dhe mundësi.
+              </span>
+              <span class="partner-card__tags" aria-label="Kontributi"><span>Komunitet</span><span>Orientim</span><span>Mundësi</span></span>
+            </span>
+            <span class="partner-card__cta">Më shumë <span aria-hidden="true">＋</span></span>
+          </button>
+
+          <button
+            type="button"
+            class="partner-card"
+            data-partner-dialog="albanian-phd-circle-dialog"
+            aria-haspopup="dialog"
+            aria-label="Shiko më shumë për Albanian PhD Circle"
+          >
+            <span class="partner-card__logo-wrap">
+              <img src={`${base}assets/albanian-phd-circle-logo.png`} alt="Albanian PhD Circle" width="1640" height="415" loading="lazy" />
+            </span>
+            <span class="partner-card__content">
+              <span class="partner-card__eyebrow"><span class="partner-card__status" aria-hidden="true"></span>Partner i rrjetit · Zürich, Zvicër</span>
+              <strong>Albanian PhD Circle</strong>
+              <span>
+                Rrjet akademik shqiptar që lidh studiues dhe profesionistë me
+                formim doktoral.
+              </span>
+              <span class="partner-card__tags" aria-label="Fushat e bashkëpunimit"><span>Mentorim</span><span>Evente të përbashkëta</span></span>
+            </span>
+            <span class="partner-card__cta">Më shumë <span aria-hidden="true">＋</span></span>
+          </button>
+        </div>
+
+        <dialog
+          class="partner-dialog"
+          id="illyrian-brains-dialog"
+          aria-labelledby="illyrian-brains-title"
+        >
+          <div class="partner-dialog__panel">
+            <button
+              class="partner-dialog__close"
+              type="button"
+              data-partner-dialog-close
+              aria-label="Mbyll"
+            >
+              ×
+            </button>
+            <div class="partner-dialog__logo partner-dialog__logo--dark">
+              <img src={`${base}assets/logo.png`} alt="Illyrian Brains" />
+            </div>
+            <p class="partner-dialog__eyebrow">Organizata themeluese</p>
+            <h2 id="illyrian-brains-title">Illyrian Brains</h2>
+            <p>
+              Illyrian Brains lidh profesionistë dhe akademikë shqiptarë për të
+              ndarë dije, përvojë dhe mundësi. Në Akademix kontribuon me
+              komunitet, orientim dhe mirëmbajtjen e hapësirës.
+            </p>
+            <div class="partner-dialog__actions">
+              <a
+                href="https://illyrianbrains.org/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Vizito faqen zyrtare <span aria-hidden="true">↗</span>
+              </a>
+              <button type="button" data-partner-dialog-close>Mbyll</button>
+            </div>
+          </div>
+        </dialog>
+
+        <dialog
+          class="partner-dialog"
+          id="albanian-phd-circle-dialog"
+          aria-labelledby="albanian-phd-circle-title"
+        >
+          <div class="partner-dialog__panel">
+            <button
+              class="partner-dialog__close"
+              type="button"
+              data-partner-dialog-close
+              aria-label="Mbyll"
+            >
+              ×
+            </button>
+            <div class="partner-dialog__logo">
+              <img
+                src={`${base}assets/albanian-phd-circle-logo.png`}
+                alt="Albanian PhD Circle"
+              />
+            </div>
+            <p class="partner-dialog__eyebrow">Partner i rrjetit · Zürich, Zvicër</p>
+            <h2 id="albanian-phd-circle-title">Albanian PhD Circle</h2>
+            <p>
+              Rrjet akademik shqiptar që lidh studiues dhe profesionistë me
+              formim doktoral. Bashkëpunimi përqendrohet te mentorimi dhe
+              eventet e përbashkëta.
+            </p>
+            <div class="partner-dialog__actions">
+              <a
+                href="https://albphdcircle.com/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Vizito faqen zyrtare <span aria-hidden="true">↗</span>
+              </a>
+              <button type="button" data-partner-dialog-close>Mbyll</button>
+            </div>
+          </div>
+        </dialog>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>("[data-partner-dialog]").forEach(
+    (trigger) => {
+      trigger.addEventListener("click", () => {
+        const dialog = document.getElementById(trigger.dataset.partnerDialog ?? "");
+        if (dialog instanceof HTMLDialogElement) dialog.showModal();
+      });
+    },
+  );
+
+  document.querySelectorAll<HTMLDialogElement>(".partner-dialog").forEach(
+    (dialog) => {
+      dialog
+        .querySelectorAll<HTMLButtonElement>("[data-partner-dialog-close]")
+        .forEach((button) =>
+          button.addEventListener("click", () => dialog.close()),
+        );
+      dialog.addEventListener("click", (event) => {
+        if (event.target === dialog) dialog.close();
+      });
+    },
+  );
+</script>

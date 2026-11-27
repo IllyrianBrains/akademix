@@ -1,0 +1,60 @@
+---
+import stats from '../data/network-statistics.json';
+const metrics = [['Akademikë', stats.members], ['Shtete', stats.countries], ['Fusha akademike', stats.fields], ['Institucione', stats.institutions], ['Mundësi të ndara', stats.opportunitiesShared], ['Propozime bashkëpunimi', stats.collaborationsShared]];
+type Row = {label:string,count:number};
+const groups = [
+  {title:'Sipas shteteve', kind:'horizontal', rows:stats.byCountry, private:true},
+  {title:'Sipas fushave', kind:'horizontal', rows:stats.byField, private:true},
+  {title:'Rritja e rrjetit', kind:'line', rows:stats.networkGrowth, private:true},
+  {title:'Sipas fazës akademike', kind:'doughnut', rows:stats.byCareerStage, private:true},
+  {title:'Mundësi sipas muajit të afatit', kind:'bar', rows:stats.opportunityHistory, private:false},
+].map(g => {
+  const rows = (g.rows as Row[]).filter(r => typeof r.label === 'string' && r.label.trim() && Number.isSafeInteger(r.count) && r.count >= (g.private ? 5 : 0));
+  return {...g, rows: ['horizontal','doughnut'].includes(g.kind) ? rows.sort((a,b)=>b.count-a.count) : rows.sort((a,b)=>a.label.localeCompare(b.label))};
+}).filter(g=>g.rows.length);
+---
+<section class="network-stats container" aria-labelledby="stats-heading">
+  <h2 id="stats-heading">Akademix në shifra</h2>
+  {stats.demo && <p><strong>Të dhëna demonstrimi — jo statistika reale të rrjetit.</strong></p>}
+  <p>Një pasqyrë e komunitetit tonë akademik në rritje, pa publikuar të dhëna individuale.</p>
+  <dl class="stats-metrics">
+    {metrics.map(([label,value]) => <div><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}
+  </dl>
+  {groups.length ? <div class="stats-groups">
+    {groups.map((group,i) => <section aria-labelledby={`chart-title-${i}`}>
+      <h3 id={`chart-title-${i}`}>{group.title}</h3>
+      <div class="chart-wrap" style={`height:${group.kind==='horizontal'?Math.max(180,group.rows.length*32+40):240}px`}>
+        <canvas hidden data-network-chart={JSON.stringify({kind:group.kind,rows:group.rows})} role="img" aria-label={group.title} aria-describedby={`chart-data-${i}`}></canvas>
+      </div>
+      <details open class="chart-data" id={`chart-data-${i}`}><summary>Të dhënat</summary><table><thead><tr><th scope="col">Kategoria / Periudha</th><th scope="col">Numri</th></tr></thead><tbody>{group.rows.map(r=><tr><th scope="row">{r.label}</th><td>{r.count}</td></tr>)}</tbody></table></details>
+    </section>)}
+  </div> : <p>Statistikat e detajuara do të publikohen pas verifikimit.</p>}
+  <small>{stats.updated ? `Përditësuar: ${stats.updated}. ` : 'Statistikat ende nuk janë publikuar. '}Grupet me më pak se 5 anëtarë nuk shfaqen. Një anëtar mund të përfaqësojë disa fusha.</small>
+</section>
+<script>
+import Chart from 'chart.js/auto';
+import type {ChartConfiguration} from 'chart.js';
+function renderCharts(){
+  document.querySelectorAll<HTMLCanvasElement>('canvas[data-network-chart]').forEach(canvas=>{
+    if(Chart.getChart(canvas)) return;
+    const {kind,rows}=JSON.parse(canvas.dataset.networkChart || '{}') as {kind:string,rows:{label:string,count:number}[]};
+    const horizontal=kind==='horizontal', doughnut=kind==='doughnut', line=kind==='line';
+    const config:ChartConfiguration={
+      type:doughnut?'doughnut':line?'line':'bar',
+      data:{labels:rows.map(r=>r.label),datasets:[{label:'Numri',data:rows.map(r=>r.count),backgroundColor:doughnut?rows.map((_,i)=>['#3556d8','#7389dc','#a2b1e6','#5269a8','#c4cdeb','#334675'][i%6]):line?'rgba(53,86,216,.10)':'#3556d8',borderColor:line?'#3556d8':doughnut?'#fff':'#3556d8',borderWidth:line?2:doughnut?2:0,borderRadius:doughnut||line?0:3,fill:line,tension:0.2,pointRadius:line?3:0}]},
+      options:{responsive:true,maintainAspectRatio:false,indexAxis:horizontal?'y':'x',plugins:{legend:{display:doughnut,position:'bottom'},tooltip:{enabled:true}},scales:doughnut?{}:horizontal?{x:{beginAtZero:true,ticks:{precision:0}},y:{grid:{display:false}}}:{x:{grid:{display:false}},y:{beginAtZero:true,ticks:{precision:0}}}}
+    };
+    canvas.hidden=false;
+    try {new Chart(canvas,config); const details=canvas.closest('section')?.querySelector('details'); if(details) details.open=false;} catch(error){canvas.hidden=true; console.error(error);}
+  });
+}
+renderCharts();
+document.addEventListener('astro:page-load',renderCharts);
+</script>
+<style>
+.network-stats{padding:32px 0;border-bottom:1px solid var(--line)}
+h2{font-size:23px;margin:0 0 8px}p,small{color:#515968}p{margin:0 0 16px}small{display:block;margin-top:18px;font-size:12px}
+.stats-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:24px 0}.stats-metrics div{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column-reverse;gap:4px}dt{font-size:13px;color:#515968}dd{font-size:30px;font-weight:650;margin:0;font-variant-numeric:tabular-nums}
+.stats-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}h3{font-size:16px;margin:0 0 12px}.chart-wrap{position:relative;min-width:0}.chart-wrap:has(canvas[hidden]){display:none}.chart-data{font-size:13px;margin-top:8px}.chart-data summary{cursor:pointer;color:#515968}.chart-data table{width:100%;border-collapse:collapse;margin-top:8px}.chart-data th,.chart-data td{text-align:left;padding:5px;border-bottom:1px solid var(--line)}.chart-data tbody th{font-weight:400}.chart-data td{text-align:right}
+@media(max-width:600px){.stats-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.stats-groups{grid-template-columns:1fr;gap:24px}}
+</style>

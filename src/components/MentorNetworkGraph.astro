@@ -1,0 +1,380 @@
+---
+import type { Mentor } from "../data/mentors";
+import "../styles/mentor-network.css";
+const { mentors, entityLabel = "Mentor" } = Astro.props as {
+  mentors: Mentor[];
+  entityLabel?: string;
+};
+const graphMentors = mentors.map((mentor) => ({
+  id: mentor.id,
+  name: mentor.name,
+  role: mentor.role,
+  city: mentor.city || "",
+  // Use only values sourced from fieldsOfExpertise. Specialty tags remain
+  // available on mentor cards and in directory search, never in this graph.
+  fields: mentor.expertiseFields ?? [],
+  opportunityCount: (mentor as any).opportunityCount ?? 1,
+  fieldOpportunityCounts: (mentor as any).fieldOpportunityCounts ?? Object.fromEntries((mentor.expertiseFields ?? []).map((field) => [field, 1])),
+  cityOpportunityCounts: (mentor as any).cityOpportunityCounts ?? (mentor.city ? {[mentor.city]: 1} : {}),
+  opportunities: (mentor as any).opportunities ?? [{id: `mentor-${mentor.id}`, fields: mentor.expertiseFields ?? [], city: mentor.city || ""}],
+}));
+---
+
+<section class="ibmn" aria-label="Rrjeti i mentorëve">
+  <div class="ibmn-toolbar">
+    <div class="ibmn-legend">
+      <span>
+        <i class="mentor"></i>
+        {entityLabel}
+      </span>
+      <span>
+        <i class="field"></i>Fushë
+      </span>
+      <span>
+        <i class="city"></i>Qytet
+      </span>
+    </div>
+    <div class="ibmn-actions">
+      <button
+        type="button"
+        id="ibmn-touch"
+        aria-pressed="false"
+        aria-controls="ibmn-graph"
+        hidden
+      >
+        Aktivizo hartën
+      </button>
+    </div>
+  </div>
+  <p class="ibmn-touch-help" id="ibmn-touch-help" hidden>
+    Aktivizo hartën për ta lëvizur dhe për të zgjedhur mentorët.
+  </p>
+  <div
+    id="ibmn-graph"
+    class="ibmn-graph"
+    data-mentors={JSON.stringify(graphMentors)}
+    data-entity-label={entityLabel.toLowerCase()}
+    role="img"
+    aria-label={`Graf interaktiv i lidhjeve mes ${entityLabel.toLowerCase()}eve, fushave dhe qyteteve`}
+  ></div>
+</section>
+
+<script>
+  import cytoscape from "cytoscape";
+
+  const container = document.querySelector<HTMLElement>("#ibmn-graph");
+  const note = document.querySelector<HTMLElement>("#ibmn-note");
+  const touchToggle = document.querySelector<HTMLButtonElement>("#ibmn-touch");
+  const touchHelp = document.querySelector<HTMLElement>("#ibmn-touch-help");
+  const fieldSelect =
+    document.querySelector<HTMLSelectElement>("#opportunity-field");
+  const citySelect = document.querySelector<HTMLSelectElement>("#opportunity-location");
+  const searchInput = document.querySelector<HTMLInputElement>("#opportunity-search");
+  const clearFilters =
+    document.querySelector<HTMLButtonElement>('#opportunity-filters button[type="reset"]');
+  const defaultNote = "Zgjidh një pikë në hartë.";
+
+  if (container) {
+    const mentors = JSON.parse(container.dataset.mentors || "[]");
+    const entityLabel = container.dataset.entityLabel || "mentor";
+    const elements: any[] = [];
+    const nodes = new Map<string, any>();
+    const edgeIds = new Set<string>();
+    const addNode = (
+      id: string,
+      label: string,
+      type: string,
+      opportunityId: string,
+      extra: Record<string, any> = {},
+    ) => {
+      const existing = nodes.get(id);
+      if (existing) {
+        if (!existing.data.opportunityIds.includes(opportunityId)) {
+          existing.data.opportunityIds.push(opportunityId);
+          existing.data.opportunityCount = existing.data.opportunityIds.length;
+        }
+      } else {
+        const node = { data: { id, label, type, opportunityCount: 1, opportunityIds: [opportunityId], ...extra } };
+        nodes.set(id, node);
+        elements.push(node);
+      }
+    };
+    const addEdge = (source: string, target: string, opportunityId: string) => {
+      const id = `${source}--${target}`;
+      if (edgeIds.has(id)) {
+        const edge = elements.find((element) => element.data.id === id);
+        if (edge && !edge.data.opportunityIds.includes(opportunityId)) edge.data.opportunityIds.push(opportunityId);
+        return;
+      }
+      edgeIds.add(id);
+      elements.push({ data: { id, source, target, opportunityIds: [opportunityId] } });
+    };
+
+    mentors.forEach((mentor: any) => {
+      const person = `mentor:${mentor.id}`;
+      mentor.opportunities.forEach((opportunity: any) => {
+        addNode(person, mentor.name, "mentor", opportunity.id, {
+          mentorId: mentor.id,
+          role: mentor.role,
+        });
+        opportunity.fields.forEach((name: string) => {
+          addNode(`field:${name.toLowerCase()}`, name, "field", opportunity.id, {
+            field: name.toLowerCase(),
+          });
+          addEdge(person, `field:${name.toLowerCase()}`, opportunity.id);
+        });
+        if (opportunity.city) {
+          addNode(`city:${opportunity.city}`, opportunity.city, "city", opportunity.id);
+          addEdge(person, `city:${opportunity.city}`, opportunity.id);
+        }
+      });
+    });
+
+    const nodeSize = (node: any, base: number, step: number, maximum: number) =>
+      Math.min(maximum, base + Math.max(0, Number(node.data("opportunityCount")) - 1) * step);
+
+    const isNarrow = container.clientWidth < 480;
+    const cy = cytoscape({
+      container,
+      elements,
+      style: [
+        {
+          selector: "node",
+          style: {
+            label: "data(label)",
+            "font-family": "Inter, sans-serif",
+            "font-size": 10,
+            "font-weight": 600,
+            color: "#505158",
+            "text-wrap": "wrap",
+            "text-max-width": isNarrow ? 70 : 100,
+            "text-valign": "bottom",
+            "text-margin-y": 7,
+            width: 18,
+            height: 18,
+            "background-color": "#744761",
+          },
+        },
+        {
+          selector: 'node[type="mentor"]',
+          style: {
+            width: (node: any) => nodeSize(node, 30, 5, 58),
+            height: (node: any) => nodeSize(node, 30, 5, 58),
+            "font-size": 12,
+            "font-weight": 700,
+            color: "#5d374d",
+            "border-width": 3,
+            "border-color": "#f4edf1",
+          },
+        },
+        {
+          selector: 'node[type="field"]',
+          style: {
+            shape: "round-rectangle",
+            width: (node: any) => nodeSize(node, 44, 3, 82),
+            height: (node: any) => nodeSize(node, 26, 2, 54),
+            "background-color": "#b98545",
+            color: "#6b4a25",
+            "font-weight": 700,
+          },
+        },
+        {
+          selector: 'node[type="city"]',
+          style: {
+            shape: "diamond",
+            width: (node: any) => nodeSize(node, 30, 4, 62),
+            height: (node: any) => nodeSize(node, 30, 4, 62),
+            "background-color": "#293f52",
+            color: "#293f52",
+            "font-weight": 700,
+          },
+        },
+        {
+          selector: "edge",
+          style: {
+            width: 1,
+            "line-color": "#c8bdc3",
+            "curve-style": "bezier",
+            opacity: 0.6,
+          },
+        },
+        { selector: ".faded", style: { opacity: 0.1 } },
+        {
+          selector: ".focused",
+          style: {
+            "border-width": 4,
+            "border-color": "#d9b2c6",
+            "z-index": 10,
+          },
+        },
+      ],
+      layout: {
+        name: "cose",
+        animate: false,
+        fit: true,
+        padding: 40,
+        nodeRepulsion: () => 9000,
+        idealEdgeLength: () => 70,
+        randomize: true,
+      } as any,
+      minZoom: 0.4,
+      maxZoom: 2.5,
+      wheelSensitivity: 0.25,
+      boxSelectionEnabled: false,
+    });
+
+    const applyOpportunityFilter = (ids: string[]) => {
+      const allowed = new Set(ids);
+      cy.batch(() => {
+        cy.nodes().forEach((node) => {
+          const related = (node.data("opportunityIds") as string[]).filter((id) => allowed.has(id));
+          node.data("opportunityCount", Math.max(1, related.length));
+          related.length ? node.show() : node.hide();
+        });
+        cy.edges().forEach((edge) => {
+          const visible = (edge.data("opportunityIds") as string[]).some((id) => allowed.has(id));
+          visible ? edge.show() : edge.hide();
+        });
+      });
+      cy.elements().removeClass("faded focused");
+      if (note) note.textContent = defaultNote;
+      const visibleNodes = cy.nodes().filter((node) => node.visible());
+      if (visibleNodes.length) cy.fit(visibleNodes, 40);
+    };
+    document.addEventListener("akademix:opportunities-filtered", (event) => {
+      applyOpportunityFilter((event as CustomEvent<{ids: string[]}>).detail.ids);
+    });
+    const initialFilter = (window as any).akademixOpportunityFilterIds;
+    if (Array.isArray(initialFilter)) applyOpportunityFilter(initialFilter);
+
+    // Leave normal page scrolling available until touch interaction is requested.
+    const touchDevice = window.matchMedia("(pointer: coarse)");
+    let touchActive = false;
+    const updateTouchMode = () => {
+      const touch = touchDevice.matches;
+      if (touchToggle) {
+        touchToggle.hidden = !touch;
+        touchToggle.setAttribute("aria-pressed", String(touchActive));
+        touchToggle.textContent = touchActive
+          ? "Çaktivizo hartën"
+          : "Aktivizo hartën";
+      }
+      if (touchHelp) {
+        touchHelp.hidden = !touch;
+        touchHelp.textContent = touchActive
+          ? "Lëvize hartën me gisht dhe përdor dy gishta për zmadhim. Çaktivizoje për të lëvizur faqen."
+          : "Aktivizo hartën për ta lëvizur dhe për të zgjedhur mentorët.";
+      }
+      container.dataset.interactive = String(!touch || touchActive);
+    };
+    touchToggle?.addEventListener("click", () => {
+      touchActive = !touchActive;
+      updateTouchMode();
+    });
+    touchDevice.addEventListener("change", () => {
+      touchActive = false;
+      updateTouchMode();
+    });
+    updateTouchMode();
+
+    const say = (build: (target: HTMLElement) => void) => {
+      if (!note) return;
+      note.replaceChildren();
+      build(note);
+    };
+    const clear = () => {
+      cy.elements().removeClass("faded focused");
+      if (note) note.textContent = defaultNote;
+    };
+    const strong = (text: string) => {
+      const el = document.createElement("strong");
+      el.textContent = text;
+      return el;
+    };
+    const link = (text: string, href: string) => {
+      const el = document.createElement("a");
+      el.textContent = text;
+      el.href = href;
+      return el;
+    };
+
+    cy.on("tap", "node", (event) => {
+      const node = event.target;
+      cy.elements().addClass("faded");
+      node.closedNeighborhood().removeClass("faded");
+      node.addClass("focused");
+      const type = node.data("type");
+      if (type === "mentor" && searchInput) {
+        searchInput.value = node.data("label");
+        searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+        say((target) =>
+          target.append(
+            strong(node.data("label")),
+            ` · ${node.data("role")} · `,
+            link("Shiko mundësitë ↓", "#mundesite"),
+          ),
+        );
+      } else if (type === "field" && fieldSelect) {
+        const hasOption = [...fieldSelect.options].some(
+          (option) => option.value === node.data("field"),
+        );
+        if (hasOption) {
+          fieldSelect.value = node.data("field");
+          fieldSelect.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        const count = node.neighborhood('node[type="mentor"]').length;
+        say((target) =>
+          target.append(
+            strong(node.data("label")),
+            ` · ${count} ${entityLabel}${count === 1 ? "" : "e"} · `,
+            link("Shiko mundësitë ↓", "#mundesite"),
+          ),
+        );
+      } else if (type === "city" && citySelect) {
+        const city = String(node.data("label")).toLowerCase();
+        const matchingOption = [...citySelect.options].find(
+          (option) => option.value.toLowerCase().startsWith(city),
+        );
+        if (matchingOption) {
+          citySelect.value = matchingOption.value;
+          citySelect.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        const count = node.neighborhood('node[type="mentor"]').length;
+        say((target) =>
+          target.append(
+            strong(node.data("label")),
+            ` · ${count} ${entityLabel}${count === 1 ? "" : "e"} · `,
+            link("Shiko mundësitë ↓", "#mundesite"),
+          ),
+        );
+      } else {
+        const count = node.neighborhood('node[type="mentor"]').length;
+        say((target) =>
+          target.append(
+            strong(node.data("label")),
+            ` · ${count} ${entityLabel}${count === 1 ? "" : "e"} të lidhur`,
+          ),
+        );
+      }
+    });
+    cy.on("tap", (event) => {
+      if (event.target === cy) clear();
+    });
+    clearFilters?.addEventListener("click", () => {
+      clear();
+      cy.fit(undefined, 40);
+    });
+    requestAnimationFrame(() => {
+      cy.resize();
+      cy.fit(undefined, 40);
+    });
+    let resizeTimer: number;
+    window.addEventListener("resize", () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        cy.resize();
+        cy.fit(undefined, 40);
+      }, 150);
+    });
+  }
+</script>

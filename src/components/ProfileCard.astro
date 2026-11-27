@@ -1,0 +1,76 @@
+---
+interface Props {
+  name: string;
+  initials: string;
+  role: string;
+  photo?: string;
+  tone: number;
+  headingLevel?: 'h2' | 'h3';
+  label?: string;
+  available?: boolean;
+  id?: string;
+  filterData?: {
+    search: string;
+    fields: string;
+    city: string;
+    available: string;
+  };
+}
+const {
+  name,
+  initials,
+  role,
+  photo,
+  tone,
+  headingLevel: Heading = 'h3',
+  label,
+  available,
+  id,
+  filterData,
+} = Astro.props;
+---
+
+<details
+  class="card mentor-preview__card"
+  id={id}
+  data-tone={tone % 4}
+  data-mentor-card={filterData ? true : undefined}
+  data-search={filterData?.search}
+  data-fields={filterData?.fields}
+  data-city={filterData?.city}
+  data-available={filterData?.available}
+>
+  <summary class="mentor-preview__summary">
+    <div class="mentor-preview__top">
+      {available !== undefined ? (
+        <span
+          class:list={['mentor-preview__status', { 'is-available': available }]}
+        >
+          <i aria-hidden="true"></i>
+          {available ? 'I disponueshëm' : 'Jo i disponueshëm'}
+        </span>
+      ) : (
+        <span class="team-card__label">{label}</span>
+      )}
+      <span class="mentor-preview__expand" aria-hidden="true">
+        +
+      </span>
+    </div>
+    <div class="mentor-preview__identity">
+      <div class="mentor-preview__avatar">
+        {photo ? (
+          <img src={photo} alt="" loading="lazy" width="64" height="64" />
+        ) : (
+          <span aria-hidden="true">{initials}</span>
+        )}
+      </div>
+      <div>
+        <Heading>{name}</Heading>
+        <p>{role}</p>
+      </div>
+    </div>
+  </summary>
+  <div class="mentor-preview__content">
+    <slot />
+  </div>
+</details>

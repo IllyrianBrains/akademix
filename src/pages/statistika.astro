@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import NetworkStatistics from '../components/NetworkStatistics.astro';
+import '../styles/profile-landing.css';
+import '../styles/landing.css';
+---
+<BaseLayout title="Statistika · Akademix" description="Statistikat e rrjetit akademik.">
+  <Header />
+  <main class="page akademix-home">
+    <section class="section section--coal hero">
+      <div class="container">
+        <h1>Statistika.</h1>
+        <p class="hero__lead">Një rrjet akademik në rritje, përtej kufijve dhe disiplinave.</p>
+      </div>
+    </section>
+    <section class="section section--white">
+      <NetworkStatistics />
+    </section>
+  </main>
+  <Footer />
+</BaseLayout>
