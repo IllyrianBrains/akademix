@@ -1,5 +1,5 @@
-// Koordinatat e qyteteve, kopjuar nga ../website/src/data/cities.csv.
-// Qytetet e mentorëve vijnë si tekst i lirë nga fleta, ndaj përdoren edhe
+// Koordinatat e qyteteve për hartën dhe rrjetin e kontakteve.
+// Vendndodhjet e mundësive vijnë si tekst i lirë nga fleta, ndaj përdoren edhe
 // pseudonime (p.sh. emrat në anglisht) për t'i lidhur me qytetin e duhur.
 export interface CityCoordinates {
   city: string;
@@ -118,4 +118,14 @@ export function findCity(name?: string): CityCoordinates | undefined {
   if (!name) return undefined;
   const key = normalize(name);
   return cityByKey.get(cityAliases[key] ?? key);
+}
+
+/**
+ * Canonical city name for a free-text location such as "Wien, Austria".
+ * Shared by the map, the contact network and its catalogue filter so the same
+ * city never appears under two names. Unknown cities keep their original text.
+ */
+export function cityName(location: string): string {
+  const raw = location.split(',')[0]?.trim() ?? '';
+  return findCity(raw)?.city ?? raw;
 }

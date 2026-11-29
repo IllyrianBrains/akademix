@@ -1,4 +1,22 @@
-export function parseCsv(text) {
+/** Columns the opportunities sheet must have (order does not matter). */
+export const OPPORTUNITY_COLUMNS = [
+  "id",
+  "status",
+  "title",
+  "fields",
+  "date",
+  "location",
+  "category",
+  "description",
+  "person_name",
+  "person_title",
+  "linkedin_url",
+];
+
+const stripBom = (text) => (text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
+
+export function parseCsv(input) {
+  const text = stripBom(input);
   const rows = [];
   let row = [];
   let field = "";
@@ -29,6 +47,13 @@ export function parseCsv(text) {
     rows.push(row);
   }
   return rows;
+}
+
+/** Returns the required columns missing from the CSV header row. */
+export function missingColumns(text, required = OPPORTUNITY_COLUMNS) {
+  const [header = []] = parseCsv(text);
+  const present = new Set(header.map((value) => value.trim()));
+  return required.filter((column) => !present.has(column));
 }
 
 export function csvToObjects(text) {

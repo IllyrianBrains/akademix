@@ -1,37 +1,159 @@
-import opportunitiesCsv from "./opportunities.csv?raw";
-import { csvToObjects, splitList } from "./csv.js";
+import demoCsv from "./opportunities.csv?raw";
+import { csvToObjects, missingColumns, splitList } from "./csv.js";
+
+// `npm run opportunities:sync` writes the Google Sheet export here (git-ignored).
+// Without it, the committed demo CSV is used.
+const generatedCsv = Object.values(
+  import.meta.glob<string>("./opportunities.generated.csv", {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  }),
+)[0];
+const opportunitiesCsv = generatedCsv ?? demoCsv;
+
+const missing = missingColumns(opportunitiesCsv);
+if (missing.length) {
+  throw new Error(
+    `[opportunities] CSV is missing required column(s): ${missing.join(", ")}`,
+  );
+}
 
 export type Opportunity = {
   id: string;
   title: string;
   fields: string[];
+  /** ISO date (YYYY-MM-DD), or "" when the row has no valid date. */
   date: string;
   location: string;
   category: string;
   description: string;
+  /** Official call / programme page (optional `url` column), validated http(s), or "". */
+  url: string;
   person: {
     name: string;
     title: string;
+    /** Validated https LinkedIn URL, or "". */
     linkedinUrl: string;
   };
 };
 
-const opportunities: Opportunity[] = csvToObjects(opportunitiesCsv)
-  .filter((row) => row.status === "published")
-  .map((row) => ({
-    id: row.id,
-    title: row.title,
+const warn = (message: string) => console.warn(`[opportunities] ${message}`);
+
+/** Returns the date if it is a real calendar date in YYYY-MM-DD form, else "". */
+export function validDate(value: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
+  const parsed = new Date(`${value}T12:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value
+    ? value
+    : "";
+}
+
+/** Only https links to linkedin.com are allowed into href attributes. */
+export function safeLinkedinUrl(value: string): string {
+  if (!value) return "";
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    if (
+      url.protocol === "https:" &&
+      (host === "linkedin.com" || host.endsWith(".linkedin.com"))
+    ) {
+      return url.href;
+    }
+  } catch {
+    // fall through
+  }
+  return "";
+}
+
+/** Official links may point anywhere, but only over http(s). */
+export function safeWebUrl(value: string): string {
+  if (!value) return "";
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:" || url.protocol === "http:") return url.href;
+  } catch {
+    // fall through
+  }
+  return "";
+}
+
+/** Ids end up in DOM ids, so keep them to a safe slug. */
+const toSlug = (value: string) =>
+  value
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+const seenIds = new Set<string>();
+const opportunities: Opportunity[] = [];
+
+for (const row of csvToObjects(opportunitiesCsv)) {
+  if (row.status !== "published") continue;
+
+  const title = row.title ?? "";
+  if (!title) {
+    warn(`Skipping published row without a title (id "${row.id ?? ""}").`);
+    continue;
+  }
+
+  const baseId = toSlug(row.id ?? "") || toSlug(title) || "opportunity";
+  let id = baseId;
+  for (let n = 2; seenIds.has(id); n += 1) id = `${baseId}-${n}`;
+  if (id !== row.id) warn(`Id "${row.id ?? ""}" normalised to "${id}".`);
+  seenIds.add(id);
+
+  const date = validDate(row.date ?? "");
+  if (row.date && !date) warn(`Invalid date "${row.date}" for "${id}"; shown without a date.`);
+
+  const url = safeWebUrl(row.url ?? "");
+  if (row.url && !url) warn(`Rejected invalid official URL for "${id}".`);
+
+  const linkedinUrl = safeLinkedinUrl(row.linkedin_url ?? "");
+  if (row.linkedin_url && !linkedinUrl) {
+    warn(`Rejected non-LinkedIn or non-https URL for "${id}".`);
+  }
+
+  opportunities.push({
+    id,
+    title,
     fields: splitList(row.fields),
-    date: row.date,
-    location: row.location,
-    category: row.category,
-    description: row.description,
+    date,
+    location: row.location ?? "",
+    category: row.category || "Tjetër",
+    description: row.description ?? "",
+    url,
     person: {
-      name: row.person_name,
-      title: row.person_title,
-      linkedinUrl: row.linkedin_url,
+      name: row.person_name ?? "",
+      title: row.person_title ?? "",
+      linkedinUrl,
     },
-  }))
-  .sort((a, b) => a.date.localeCompare(b.date));
+  });
+}
+
+/**
+ * Order: upcoming deadlines (soonest first), then undated items, then passed
+ * deadlines (most recent first). "Today" is the build date; the catalogue's
+ * date filter re-evaluates deadlines in the browser.
+ */
+export function compareOpportunities(
+  a: Pick<Opportunity, "date">,
+  b: Pick<Opportunity, "date">,
+  today = new Date().toISOString().slice(0, 10),
+): number {
+  const group = (date: string) => (!date ? 1 : date >= today ? 0 : 2);
+  const ga = group(a.date);
+  const gb = group(b.date);
+  if (ga !== gb) return ga - gb;
+  if (ga === 0) return a.date.localeCompare(b.date);
+  if (ga === 2) return b.date.localeCompare(a.date);
+  return 0;
+}
+
+opportunities.sort((a, b) => compareOpportunities(a, b));
 
 export default opportunities;
