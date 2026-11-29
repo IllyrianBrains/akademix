@@ -1,0 +1,106 @@
+---
+import trainings, { costLabels, formatLabels, topics } from '../data/trainings';
+
+const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
+const topicById = new Map(topics.map((topic) => [topic.id, topic]));
+// Keep the curated topic order, then group within each topic.
+const items = topics.flatMap((topic) => trainings.filter((item) => item.topic === topic.id));
+---
+
+<section class="catalogue" id="trajnimet" aria-labelledby="training-catalogue-title">
+  <div class="container">
+    <div class="catalogue-heading">
+      <div>
+        <p class="eyebrow eyebrow--dark">Eksploro katalogun</p>
+        <h2 id="training-catalogue-title">Të gjitha meta-trajnimet</h2>
+      </div>
+      <p>
+        Kurse, libra dhe udhëzues të zgjedhur për aftësitë që kërkon rruga akademike. Burimet janë në
+        anglisht dhe nuk janë të lidhura me Akademix; kontrollo çmimin në faqen zyrtare.
+      </p>
+    </div>
+
+    <form class="filter-panel" id="training-filters">
+      <div class="filter-search">
+        <label for="training-search">Kërko</label>
+        <div class="search-input">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 5 5"></path></svg>
+          <input id="training-search" name="query" type="search" placeholder="Titull, temë, ofrues…" autocomplete="off" />
+        </div>
+      </div>
+      <div class="filter-grid filter-grid--three">
+        <label><span>Tema</span><select id="training-topic" name="topic"><option value="">Të gjitha temat</option>{topics.map((topic) => <option value={topic.id}>{topic.short}</option>)}</select></label>
+        <label><span>Lloji</span><select id="training-format" name="format"><option value="">Të gjitha llojet</option>{Object.entries(formatLabels).map(([value, label]) => <option value={value}>{label}</option>)}</select></label>
+        <label><span>Kostoja</span><select id="training-cost" name="cost"><option value="">Çdo kosto</option><option value="free">Vetëm falas</option><option value="free-or-partial">Falas ose falas pjesërisht</option></select></label>
+      </div>
+      <div class="filter-footer">
+        <output id="training-results" aria-live="polite">{items.length} trajnime</output>
+        <button type="reset">Pastro filtrat</button>
+      </div>
+    </form>
+
+    <div class="opportunity-list" id="training-list">
+      {items.map((item, index) => {
+        const topic = topicById.get(item.topic);
+        return (
+          <article
+            class="opportunity-card"
+            data-training-card
+            data-topic={item.topic}
+            data-format={item.format}
+            data-cost={item.cost}
+            data-category-style={topic?.style}
+            data-search={`${item.title} ${item.provider} ${topic?.label ?? ''} ${formatLabels[item.format]} ${item.description}`.toLowerCase()}
+          >
+            <div class="opportunity-card__index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</div>
+            <div class="opportunity-card__main">
+              <div class="opportunity-card__topline"><span class="type-badge">{topic?.short}</span></div>
+              <h3>{item.title}</h3>
+              <ul class="field-list" aria-label="Lloji dhe kostoja"><li>{formatLabels[item.format]}</li><li>{costLabels[item.cost]}</li></ul>
+            </div>
+            <dl class="opportunity-facts">
+              <div><dt>Ofruesi</dt><dd>{item.provider}</dd></div>
+              <div><dt>Kohëzgjatja</dt><dd>{item.effort ?? 'Sipas ritmit tënd'}</dd></div>
+            </dl>
+            <div class="opportunity-card__action">
+              <div class="card-links">
+                <button type="button" data-dialog-target={`training-dialog-${item.id}`}>Detajet <span aria-hidden="true">＋</span></button>
+                <a href={item.url} target="_blank" rel="noopener noreferrer">Hap burimin <span aria-hidden="true">↗</span></a>
+              </div>
+            </div>
+            <dialog class="opportunity-dialog" id={`training-dialog-${item.id}`} aria-labelledby={`training-dialog-title-${item.id}`}>
+              <div class="opportunity-dialog__panel">
+                <header>
+                  <div><span class="type-badge">{topic?.short}</span><h3 id={`training-dialog-title-${item.id}`}>{item.title}</h3><p>{item.provider} · {formatLabels[item.format]} · {costLabels[item.cost]}</p></div>
+                  <button type="button" data-dialog-close aria-label="Mbyll detajet">×</button>
+                </header>
+                <div class="opportunity-dialog__body">
+                  <details class="dialog-section" open><summary>Hap pas hapi <span aria-hidden="true">＋</span></summary><div><ol class="dialog-steps">{item.walkthrough.map((step) => <li>{step}</li>)}</ol></div></details>
+                  <details class="dialog-section"><summary>Përshkrimi <span aria-hidden="true">＋</span></summary><div><p>{item.description}</p>{item.effort && <><p class="detail-label">Kohëzgjatja</p><p>{item.effort}</p></>}</div></details>
+                  <details class="dialog-section" open><summary>Tema <span aria-hidden="true">＋</span></summary><div><h4>{topic?.label}</h4><p>{topic?.intro}</p></div></details>
+                </div>
+                <footer>
+                  <a class="is-secondary" href={`${base}kontribuo/?type=opportunity`}>Sugjero një trajnim tjetër</a>
+                  <a href={item.url} target="_blank" rel="noopener noreferrer">Hap burimin <span aria-hidden="true">↗</span></a>
+                </footer>
+              </div>
+            </dialog>
+          </article>
+        );
+      })}
+    </div>
+    <nav class="opportunity-pagination" id="training-pagination" aria-label="Faqet e trajnimeve" hidden>
+      <button type="button" data-pagination-previous aria-label="Faqja e mëparshme">← <span>E mëparshme</span></button>
+      <div class="opportunity-pagination__pages" data-pagination-pages></div>
+      <button type="button" data-pagination-next aria-label="Faqja tjetër"><span>Tjetra</span> →</button>
+    </nav>
+    <div class="empty-state" id="training-empty" hidden><p class="eyebrow eyebrow--dark">Nuk gjetëm rezultate</p><h3>Provo një kombinim tjetër filtrash.</h3><button type="button" id="training-empty-reset">Pastro filtrat</button></div>
+  </div>
+</section>
+
+<script>
+  import { initTrainingBrowser } from '../scripts/training-browser.js';
+  import { initOpportunityDialogs } from '../scripts/opportunity-browser.js';
+  initTrainingBrowser();
+  initOpportunityDialogs();
+</script>

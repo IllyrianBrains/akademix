@@ -100,6 +100,9 @@
   gap: 14px;
   margin-top: 18px;
 }
+.filter-grid--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .filter-footer {
   display: flex;
   align-items: center;
@@ -658,4 +661,34 @@
 .deadline-badge[data-urgency='passed'] {
   color: #65636a;
   background: #ecebe8;
+}
+
+.dialog-steps {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.dialog-steps li {
+  position: relative;
+  padding-left: 36px;
+  line-height: 1.5;
+  counter-increment: step;
+}
+.dialog-steps li::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--ink, #17181d);
+  content: counter(step);
 }
