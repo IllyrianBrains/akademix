@@ -1,67 +1,95 @@
 ---
 import "leaflet/dist/leaflet.css";
-import "../styles/mentor-map.css";
+import "../styles/opportunity-map.css";
 import type { Opportunity } from "../data/opportunities";
-import { findCity, type CityCoordinates } from "../data/cities";
+import { cityName, findCity, type CityCoordinates } from "../data/cities";
 const { opportunities } = Astro.props as { opportunities: Opportunity[] };
 const byCity = new Map<string, CityCoordinates & { opportunities: Opportunity[] }>();
 const unmapped: Opportunity[] = [];
 for (const opportunity of opportunities) {
-  const match = findCity(opportunity.location.split(",")[0].trim());
+  const match = findCity(cityName(opportunity.location));
   if (!match) { unmapped.push(opportunity); continue; }
   const entry = byCity.get(match.city) ?? { ...match, opportunities: [] };
   entry.opportunities.push(opportunity);
   byCity.set(match.city, entry);
 }
 const cities = [...byCity.values()];
+if (unmapped.length) {
+  const names = [...new Set(unmapped.map((o) => o.location || "(pa vendndodhje)"))];
+  console.warn(`[map] ${unmapped.length} opportunity(ies) not on the map; add to src/data/cities.ts if they are cities: ${names.join("; ")}`);
+}
 const contacts = (items: Opportunity[]) => new Set(items.filter(o => o.person.name).map(o => `${o.person.name}|${o.person.linkedinUrl}`)).size;
 const mapCities = cities.map(city => ({ ...city, contactCount: contacts(city.opportunities), opportunities: city.opportunities.map(o => ({title:o.title, category:o.category, person:{name:o.person.name, title:o.person.title}})) }));
 ---
-<section class="section section--white" id="harta">
+{cities.length > 0 && <section class="section section--white" id="harta">
   <div class="container">
     <header class="heading">
       <h2>Shpërndarja e mundësive.</h2>
       <p>Vendndodhja tregon vendin e mundësisë.</p>
     </header>
-    {cities.length > 0 && <div id="mentor-map" class="mentor-map" data-cities={JSON.stringify(mapCities)} role="region" aria-label="Harta e mundësive akademike dhe kontakteve" />}
+    <div id="opportunity-map" class="opportunity-map" data-cities={JSON.stringify(mapCities)} role="region" aria-label="Harta e mundësive akademike dhe kontakteve" />
+    {unmapped.length > 0 && (
+      <p class="opportunity-map__note">
+        {unmapped.length === 1 ? "1 mundësi nuk shfaqet" : `${unmapped.length} mundësi nuk shfaqen`} në hartë
+        (online, rajonale ose pa qytet të njohur). <a href="#mundesite">Shiko katalogun ↓</a>
+      </p>
+    )}
   </div>
-</section>
+</section>}
 <script>
-  import * as L from "leaflet";
-  const element = document.querySelector<HTMLElement>("#mentor-map");
-  if (element) {
+  const element = document.querySelector<HTMLElement>("#opportunity-map");
+  const initMap = async (element: HTMLElement) => {
+    const L = await import("leaflet");
     const cities = JSON.parse(element.dataset.cities || "[]") as {city:string;country:string;lat:number;lng:number;contactCount:number;opportunities:{title:string;category:string;person:{name:string;title:string}}[]}[];
     const map = L.map(element, {scrollWheelZoom:false,zoomControl:true}).setView([46,10],4);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
     const node = (tag:string, text:string) => {const el=document.createElement(tag);el.textContent=text;return el;};
     const markers = cities.map(city => {
       const summary = `${city.opportunities.length} mundësi · ${city.contactCount} kontakte`;
-      const popup = document.createElement("div"); popup.className="mentor-map__popup";
+      const popup = document.createElement("div"); popup.className="opportunity-map__popup";
       const header=document.createElement("header");
       const place=document.createElement("div"); place.append(node("strong",city.city),node("small",city.country));
-      const count=node("span",summary); count.className="mentor-map__summary"; header.append(place,count); popup.append(header);
+      const count=node("span",summary); count.className="opportunity-map__summary"; header.append(place,count); popup.append(header);
       const list=document.createElement("ul");
       for(const o of city.opportunities){
         const li=document.createElement("li");
-        const category=node("span",o.category); category.className="mentor-map__category";
-        const title=node("strong",o.title); title.className="mentor-map__title";
+        const category=node("span",o.category); category.className="opportunity-map__category";
+        const title=node("strong",o.title); title.className="opportunity-map__title";
         li.append(category,title);
         if(o.person.name){
-          const contact=document.createElement("div"); contact.className="mentor-map__contact";
-          const initials=node("span",o.person.name.split(/\s+/).map(part=>part[0]).join("").slice(0,2).toUpperCase()); initials.className="mentor-map__avatar";
+          const contact=document.createElement("div"); contact.className="opportunity-map__contact";
+          const initials=node("span",o.person.name.split(/\s+/).map(part=>part[0]).join("").slice(0,2).toUpperCase()); initials.className="opportunity-map__avatar";
           const details=document.createElement("span");
           const label=node("small","Personi i kontaktit");
           const name=node("strong",o.person.name);
           details.append(label,name);
-          if(o.person.title){const role=node("span",o.person.title); role.className="mentor-map__role"; details.append(role);}
+          if(o.person.title){const role=node("span",o.person.title); role.className="opportunity-map__role"; details.append(role);}
           contact.append(initials,details); li.append(contact);
         }
         list.append(li);
       }
-      popup.append(list); const link=document.createElement("a");link.href="#mundesite";link.textContent="Shiko të gjitha mundësitë →";popup.append(link);
+      popup.append(list);
+      // Filter the catalogue to this city, then let the anchor scroll to it.
+      const link=document.createElement("a");link.href="#mundesite";link.textContent=`Shiko mundësitë në ${city.city} →`;
+      link.addEventListener("click",()=>{document.dispatchEvent(new CustomEvent("akademix:set-filters",{detail:{city:city.city}}));map.closePopup();});
+      popup.append(link);
       return L.circleMarker([city.lat,city.lng],{radius:Math.min(22,8+Math.sqrt(city.opportunities.length)*4),color:"#fff",weight:2,opacity:.9,fillColor:"#744761",fillOpacity:.85}).bindTooltip(node("span",`${city.city} · ${summary}`),{direction:"top"}).bindPopup(popup,{maxWidth:310,autoPan:true,keepInView:true,autoPanPaddingTopLeft:[20,20],autoPanPaddingBottomRight:[20,20]}).addTo(map);
     });
     if(markers.length>1)map.fitBounds(L.featureGroup(markers).getBounds(),{padding:[48,48],maxZoom:6});else if(markers.length===1)map.setView(markers[0].getLatLng(),5);
     requestAnimationFrame(()=>map.invalidateSize());
-  }
+  };
+  // Load the library only when the section is about to scroll into view.
+  const whenNearViewport = (target: HTMLElement, start: () => void) => {
+    if (!("IntersectionObserver" in window)) return start();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        start();
+      },
+      { rootMargin: "400px 0px" },
+    );
+    observer.observe(target);
+  };
+  if (element) whenNearViewport(element, () => void initMap(element));
 </script>

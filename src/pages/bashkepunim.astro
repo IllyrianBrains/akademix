@@ -1,8 +1,32 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import Header from '../components/Header.astro';
-import Footer from '../components/Footer.astro';
-import '../styles/exchange.css';
-const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import "../styles/exchange.css";
+const base = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
 ---
-<BaseLayout title="Bashkëpunim · Akademix"><Header/><main class="exchange"><div class="container exchange-page"><p class="exchange-kicker">AKADEMIX / BASHKËPUNIM</p><h1>Gjej bashkëpunëtorë.</h1><p class="exchange-lead">Ndaj një ide kërkimore, kërko partnerë për një projekt ose fto kolegë për një publikim të përbashkët.</p><div class="exchange-panel"><h2>Thirrje për bashkëpunim</h2><p>Ende nuk ka thirrje të publikuara. Ftojmë akademikët të propozojnë bashkëpunime në kërkim, publikime, financime dhe shkëmbim njohurish.</p><a class="primary-action" href={`${base}kontribuo/?type=collaboration`}>Propozo një bashkëpunim →</a></div></div></main><Footer/></BaseLayout>
+
+<BaseLayout title="Bashkëpunim · Akademix">
+  <Header />
+  <main class="exchange">
+    <div class="container exchange-page">
+      <p class="exchange-kicker">AKADEMIX / BASHKËPUNIM</p>
+      <h1>Gjej bashkëpunëtorë.</h1>
+      <p class="exchange-lead">
+        Ndaj një ide kërkimore, kërko partnerë për një projekt ose fto kolegë
+        për një publikim të përbashkët.
+      </p>
+      <div class="exchange-panel">
+        <h2>Thirrje për bashkëpunim</h2>
+        <p>
+          Ende nuk ka thirrje të publikuara. Ftojmë akademikët të propozojnë
+          bashkëpunime në kërkim, publikime, financime dhe shkëmbim njohurish.
+        </p>
+        <a class="primary-action" href={`${base}kontribuo/?type=collaboration`}>
+          Propozo një bashkëpunim →
+        </a>
+      </div>
+    </div>
+  </main>
+  <Footer />
+</BaseLayout>

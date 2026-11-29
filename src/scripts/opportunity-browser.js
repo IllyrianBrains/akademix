@@ -1,21 +1,40 @@
 export const normalize = (value = "") =>
   value
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .trim();
 
-export function deadlineState(deadline, today = new Date()) {
-  if (!deadline) return "unknown";
-  const end = new Date(`${deadline}T23:59:59Z`);
-  const now = new Date(
-    Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()),
+/** Whole calendar days from today (UTC) to the deadline day: 0 = today, null = no date. */
+export function daysUntil(deadline, today = new Date()) {
+  if (!deadline) return null;
+  const due = Date.parse(`${deadline}T00:00:00Z`);
+  if (Number.isNaN(due)) return null;
+  const now = Date.UTC(
+    today.getUTCFullYear(),
+    today.getUTCMonth(),
+    today.getUTCDate(),
   );
-  const days = Math.ceil((end - now) / 86400000);
+  return Math.round((due - now) / 86400000);
+}
+
+export function deadlineState(deadline, today = new Date()) {
+  const days = daysUntil(deadline, today);
+  if (days === null) return "unknown";
   if (days < 0) return "passed";
   if (days <= 30) return "next30";
   if (days <= 90) return "next90";
   return "open";
+}
+
+/** Short badge text for a deadline, or "" when no badge should show. */
+export function deadlineBadge(deadline, today = new Date()) {
+  const days = daysUntil(deadline, today);
+  if (days === null || days > 30) return "";
+  if (days < 0) return "Afati ka kaluar";
+  if (days === 0) return "Mbyllet sot";
+  if (days === 1) return "Mbyllet nesër";
+  return `Mbyllet për ${days} ditë`;
 }
 
 export function matchesOpportunity(data, filters, today = new Date()) {
@@ -26,11 +45,27 @@ export function matchesOpportunity(data, filters, today = new Date()) {
     (!filters.field ||
       (data.fields || "").split("|").includes(filters.field)) &&
     (!filters.location || data.location === filters.location) &&
+    (!filters.city || normalize(data.city) === normalize(filters.city)) &&
     (!filters.deadline ||
       (filters.deadline === "open"
         ? state !== "passed" && state !== "unknown"
         : state === filters.deadline))
   );
+}
+
+/** Filter keys that are written to / read from the page URL. */
+export const URL_FILTER_KEYS = ["query", "category", "field", "location", "deadline", "city"];
+
+/** Builds the search string for a filter state, keeping unrelated params. */
+export function filtersToSearch(filters, currentSearch = "") {
+  const params = new URLSearchParams(currentSearch);
+  for (const key of URL_FILTER_KEYS) {
+    const value = (filters[key] || "").trim();
+    if (value) params.set(key, value);
+    else params.delete(key);
+  }
+  const search = params.toString();
+  return search ? `?${search}` : "";
 }
 
 export function initOpportunityBrowser() {
@@ -40,6 +75,9 @@ export function initOpportunityBrowser() {
 
   const pageSize = 10;
   let currentPage = 1;
+  // City filter has no form control; it is set from the map or the graph and
+  // shown as a removable chip.
+  let city = "";
 
   const controls = {
     query: form.querySelector("#opportunity-search"),
@@ -51,35 +89,54 @@ export function initOpportunityBrowser() {
   const results = document.querySelector("#opportunity-results");
   const empty = document.querySelector("#opportunity-empty");
   const list = document.querySelector("#opportunity-list");
+  const cityChip = document.querySelector("#opportunity-city-chip");
+  const cityChipLabel = cityChip?.querySelector("[data-city-label]");
   const pagination = document.querySelector("#opportunity-pagination");
   const paginationPages = pagination?.querySelector("[data-pagination-pages]");
   const previousButton = pagination?.querySelector("[data-pagination-previous]");
   const nextButton = pagination?.querySelector("[data-pagination-next]");
 
-  const params = new URLSearchParams(window.location.search);
-  const location = normalize(params.get("location") || "");
-  const locationOptions = [...controls.location.options];
-  const matchedLocation = locationOptions.find(
-    (option) => normalize(option.value) === location,
-  );
-  const requestedValues = {
-    query: [params.get("query") || "", matchedLocation ? "" : location]
-      .filter(Boolean)
-      .join(" "),
-    category: normalize(params.get("category") || ""),
-    location: matchedLocation?.value || normalize(params.get("location") || ""),
+  // Deadline badges depend on the visitor's date, so they are filled in here.
+  for (const card of cards) {
+    const badge = card.querySelector("[data-deadline-badge]");
+    if (!badge) continue;
+    const text = deadlineBadge(card.dataset.deadline);
+    badge.textContent = text;
+    badge.hidden = !text;
+    const days = daysUntil(card.dataset.deadline);
+    badge.dataset.urgency = days === null || days < 0 ? "passed" : days <= 7 ? "soon" : "later";
+  }
+
+  const setSelect = (select, value) => {
+    const wanted = normalize(value);
+    const option = [...select.options].find((o) => normalize(o.value) === wanted);
+    select.value = option ? option.value : "";
+    return Boolean(option);
   };
-  Object.entries(requestedValues).forEach(([key, value]) => {
-    const control = controls[key];
-    if (!control || !value) return;
-    if (control instanceof HTMLSelectElement) {
-      const matchingOption = [...control.options].find(
-        (option) => normalize(option.value) === value,
-      );
-      if (matchingOption) control.value = matchingOption.value;
-      return;
+
+  /** Applies a filter object to the controls; missing keys are cleared. */
+  const applyFilters = (filters) => {
+    controls.query.value = filters.query || "";
+    for (const key of ["category", "field", "location", "deadline"]) {
+      setSelect(controls[key], filters[key] || "");
     }
-    control.value = value;
+    city = (filters.city || "").trim();
+  };
+
+  // Initial state from the URL (also used by the hero search form).
+  const params = new URLSearchParams(window.location.search);
+  const initial = Object.fromEntries(URL_FILTER_KEYS.map((k) => [k, params.get(k) || ""]));
+  applyFilters(initial);
+  // A free-text "Ku" from the hero that is not an exact location joins the search.
+  if (initial.location && !controls.location.value) {
+    controls.query.value = [initial.query, initial.location].filter(Boolean).join(" ");
+  }
+
+  const currentFilters = () => ({
+    ...Object.fromEntries(
+      Object.entries(controls).map(([key, control]) => [key, control.value]),
+    ),
+    city,
   });
 
   const renderPagination = (pageCount) => {
@@ -101,9 +158,7 @@ export function initOpportunityBrowser() {
 
   const render = (resetPage = false) => {
     if (resetPage) currentPage = 1;
-    const filters = Object.fromEntries(
-      Object.entries(controls).map(([key, control]) => [key, control.value]),
-    );
+    const filters = currentFilters();
     const matchingCards = cards.filter((card) =>
       matchesOpportunity(card.dataset, filters),
     );
@@ -111,9 +166,13 @@ export function initOpportunityBrowser() {
     const pageCount = Math.max(1, Math.ceil(count / pageSize));
     currentPage = Math.min(currentPage, pageCount);
     const firstIndex = (currentPage - 1) * pageSize;
-    const visibleCards = new Set(
-      matchingCards.slice(firstIndex, firstIndex + pageSize),
-    );
+    const pageCards = matchingCards.slice(firstIndex, firstIndex + pageSize);
+    const visibleCards = new Set(pageCards);
+    // Number cards by their position in the filtered list, not the full catalogue.
+    pageCards.forEach((card, index) => {
+      const number = card.querySelector(".opportunity-card__index");
+      if (number) number.textContent = String(firstIndex + index + 1).padStart(2, "0");
+    });
     cards.forEach((card) => {
       card.hidden = !visibleCards.has(card);
     });
@@ -121,7 +180,18 @@ export function initOpportunityBrowser() {
       ? `${count} mundësi · Faqja ${currentPage} nga ${pageCount}`
       : "0 mundësi";
     empty.hidden = count !== 0;
+    if (cityChip) {
+      cityChip.hidden = !city;
+      if (cityChipLabel) cityChipLabel.textContent = city;
+    }
     renderPagination(pageCount);
+
+    // Keep the URL shareable without adding history entries.
+    const search = filtersToSearch(filters, window.location.search);
+    if (search !== window.location.search) {
+      history.replaceState(history.state, "", `${window.location.pathname}${search}${window.location.hash}`);
+    }
+
     const filteredIds = matchingCards.map((card) => card.dataset.opportunityId);
     window.akademixOpportunityFilterIds = filteredIds;
     document.dispatchEvent(
@@ -142,12 +212,29 @@ export function initOpportunityBrowser() {
     });
   };
 
+  // Other components (map popups, contact graph) set filters through this
+  // event. Search, field, location and city are replaced; category and date stay.
+  document.addEventListener("akademix:set-filters", (event) => {
+    const detail = event.detail || {};
+    const kept = currentFilters();
+    applyFilters({ category: kept.category, deadline: kept.deadline, ...detail });
+    render(true);
+  });
+
   form.addEventListener("input", () => render(true));
   form.addEventListener("change", () => render(true));
-  form.addEventListener("reset", () => requestAnimationFrame(() => render(true)));
+  form.addEventListener("reset", () =>
+    requestAnimationFrame(() => {
+      city = "";
+      render(true);
+    }),
+  );
+  cityChip?.querySelector("button")?.addEventListener("click", () => {
+    city = "";
+    render(true);
+  });
   document.querySelector("#empty-reset")?.addEventListener("click", () => {
     form.reset();
-    requestAnimationFrame(() => render(true));
   });
   previousButton?.addEventListener("click", () => goToPage(currentPage - 1));
   nextButton?.addEventListener("click", () => goToPage(currentPage + 1));

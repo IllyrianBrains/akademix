@@ -1,14 +1,17 @@
 ---
 import opportunities from '../data/opportunities';
+import { cityName } from '../data/cities';
+
+const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
 
 const fields = [...new Set(opportunities.flatMap((item) => item.fields))].sort();
 const categories = [...new Set(opportunities.map((item) => item.category))].sort();
 const locations = [...new Set(opportunities.map((item) => item.location))].sort();
-const formatDate = (value) =>
-  new Intl.DateTimeFormat('sq-AL', {
+const formatDate = (value: string) =>
+  !value ? 'Pa afat' : new Intl.DateTimeFormat('sq-AL', {
     day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
   }).format(new Date(`${value}T12:00:00Z`));
-const categoryKey = (category) => {
+const categoryKey = (category: string) => {
   const value = category.toLowerCase();
   if (value.includes('phd')) return 'phd';
   if (value.includes('postdoc')) return 'postdoc';
@@ -19,7 +22,7 @@ const categoryKey = (category) => {
   if (value.includes('training')) return 'training';
   return 'collaboration';
 };
-const initials = (name) => name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
+const initials = (name: string) => name.split(/\s+/).map((part) => part[0] ?? '').join('').slice(0, 2).toUpperCase();
 ---
 
 <section class="catalogue" id="mundesite" aria-labelledby="catalogue-title">
@@ -51,6 +54,10 @@ const initials = (name) => name.split(/\s+/).map((part) => part[0]).join('').sli
       </div>
       <div class="filter-footer">
         <output id="opportunity-results" aria-live="polite">{opportunities.length} mundësi</output>
+        <span class="filter-chip" id="opportunity-city-chip" hidden>
+          Qyteti: <strong data-city-label></strong>
+          <button type="button" aria-label="Hiq filtrin e qytetit">×</button>
+        </span>
         <button type="reset">Pastro filtrat</button>
       </div>
     </form>
@@ -65,18 +72,19 @@ const initials = (name) => name.split(/\s+/).map((part) => part[0]).join('').sli
           data-category-style={categoryKey(opportunity.category)}
           data-fields={opportunity.fields.join('|').toLowerCase()}
           data-location={opportunity.location.toLowerCase()}
+          data-city={cityName(opportunity.location)}
           data-deadline={opportunity.date}
           data-search={`${opportunity.title} ${opportunity.category} ${opportunity.fields.join(' ')} ${opportunity.location} ${opportunity.description} ${opportunity.person.name} ${opportunity.person.title}`.toLowerCase()}
         >
           <div class="opportunity-card__index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</div>
           <div class="opportunity-card__main">
-            <div class="opportunity-card__topline"><span class="type-badge">{opportunity.category}</span></div>
+            <div class="opportunity-card__topline"><span class="type-badge">{opportunity.category}</span><span class="deadline-badge" data-deadline-badge hidden></span></div>
             <h3>{opportunity.title}</h3>
             <ul class="field-list" aria-label="Fushat">{opportunity.fields.map((field) => <li>{field}</li>)}</ul>
           </div>
           <dl class="opportunity-facts">
             <div><dt>Vendndodhja</dt><dd>{opportunity.location}</dd></div>
-            <div><dt>Data</dt><dd><time datetime={opportunity.date}>{formatDate(opportunity.date)}</time></dd></div>
+            <div><dt>Data</dt><dd>{opportunity.date ? <time datetime={opportunity.date}>{formatDate(opportunity.date)}</time> : formatDate(opportunity.date)}</dd></div>
           </dl>
           <div class="opportunity-card__action">
             <div class="opportunity-contact">
@@ -92,6 +100,7 @@ const initials = (name) => name.split(/\s+/).map((part) => part[0]).join('').sli
             <div class="card-links">
               <button type="button" data-dialog-target={`opportunity-dialog-${opportunity.id}`}>Detajet <span aria-hidden="true">＋</span></button>
               {opportunity.person.linkedinUrl && <a href={opportunity.person.linkedinUrl} target="_blank" rel="noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>}
+              {opportunity.url && <a href={opportunity.url} target="_blank" rel="noopener noreferrer">Thirrja zyrtare <span aria-hidden="true">↗</span></a>}
             </div>
           </div>
           <dialog class="opportunity-dialog" id={`opportunity-dialog-${opportunity.id}`} aria-labelledby={`opportunity-dialog-title-${opportunity.id}`}>
@@ -104,7 +113,12 @@ const initials = (name) => name.split(/\s+/).map((part) => part[0]).join('').sli
                 <details class="dialog-section" open><summary>Përshkrimi <span aria-hidden="true">＋</span></summary><div><p>{opportunity.description}</p><p class="detail-label">Fushat</p><p>{opportunity.fields.join(', ')}</p></div></details>
                 <details class="dialog-section" open><summary>Personi i kontaktit <span aria-hidden="true">＋</span></summary><div><h4>{opportunity.person.name}</h4><p>{opportunity.person.title}</p></div></details>
               </div>
-              {opportunity.person.linkedinUrl && <footer><a href={opportunity.person.linkedinUrl} target="_blank" rel="noreferrer">Kontakto në LinkedIn <span aria-hidden="true">↗</span></a></footer>}
+              <footer>
+                <a class="is-secondary" href={`${base}mundesi/${opportunity.id}/`}>Faqja e mundësisë →</a>
+                {opportunity.date && <a class="is-secondary" href={`${base}mundesi/${opportunity.id}.ics`} download>Shto në kalendar</a>}
+                {opportunity.person.linkedinUrl && <a href={opportunity.person.linkedinUrl} target="_blank" rel="noreferrer">Kontakto në LinkedIn <span aria-hidden="true">↗</span></a>}
+                {opportunity.url && <a href={opportunity.url} target="_blank" rel="noopener noreferrer">Thirrja zyrtare <span aria-hidden="true">↗</span></a>}
+              </footer>
             </div>
           </dialog>
         </article>
