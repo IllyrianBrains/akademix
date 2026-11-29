@@ -1,0 +1,33 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import TrainingCatalogue from "../components/TrainingCatalogue.astro";
+import trainings from "../data/trainings";
+import "../styles/opportunities.css";
+import "../styles/profile-landing.css";
+import "../styles/landing.css";
+
+const freeCount = trainings.filter((item) => item.cost === "free").length;
+---
+
+<BaseLayout
+  title="Meta-trajnime · Akademix"
+  description="Meta-trajnime: kurse, libra dhe udhëzues për shkrimin e tezës, aplikimet, rrjetëzimin, prezantimin dhe përdorimin e përgjegjshëm të AI."
+>
+  <Header />
+  <main class="page akademix-home">
+    <section class="section section--coal hero">
+      <div class="container">
+        <p class="eyebrow">Meta-trajnime</p>
+        <h1>Mëso si punohet në akademi.</h1>
+        <p class="hero__lead">
+          Teza, aplikimet, rrjetëzimi, prezantimi dhe AI. {trainings.length}
+          burime të zgjedhura, {freeCount} falas.
+        </p>
+      </div>
+    </section>
+    <TrainingCatalogue />
+  </main>
+  <Footer />
+</BaseLayout>
