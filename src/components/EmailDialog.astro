@@ -1,7 +1,7 @@
 <dialog class="email-dialog" aria-labelledby="email-dialog-title">
   <div class="email-dialog__inner">
     <header class="email-dialog__header">
-      <h2 id="email-dialog-title">Dërgo aplikimin me email</h2>
+      <h2 id="email-dialog-title">Dërgo emailin</h2>
       <button
         type="button"
         class="email-dialog__close"
@@ -100,17 +100,7 @@
     const openLink =
       dialog.querySelector<HTMLAnchorElement>('[data-email-open]')!;
 
-    document.addEventListener('click', (event) => {
-      if (event.defaultPrevented || event.button !== 0) return;
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-        return;
-      const link = (event.target as Element | null)?.closest<HTMLAnchorElement>(
-        'a[href^="mailto:"]',
-      );
-      if (!link || dialog.contains(link)) return;
-
-      event.preventDefault();
-      const href = link.getAttribute('href')!;
+    const openEmail = (href: string) => {
       const data = parseMailto(href);
 
       for (const [key, value] of Object.entries(data)) {
@@ -125,6 +115,28 @@
       }
       openLink.href = href;
       dialog.showModal();
+    };
+
+    document.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+        return;
+      const link = (event.target as Element | null)?.closest<HTMLAnchorElement>(
+        'a[href^="mailto:"]',
+      );
+      if (!link || dialog.contains(link)) return;
+
+      event.preventDefault();
+      openEmail(link.getAttribute('href')!);
+    });
+
+    // Scripts that build a mailto: link themselves (e.g. the /kontribuo/ form)
+    // dispatch this event; preventDefault() tells them the dialog handled it.
+    document.addEventListener('akademix:open-email', (event) => {
+      const href = (event as CustomEvent<{ href: string }>).detail?.href;
+      if (!href?.startsWith('mailto:')) return;
+      event.preventDefault();
+      openEmail(href);
     });
 
     dialog.addEventListener('click', async (event) => {

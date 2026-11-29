@@ -3,6 +3,10 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  # Rebuild daily so new rows in the Google Sheet go live without a commit,
+  # and deadline-based ordering stays current.
+  schedule:
+    - cron: '0 5 * * *'
   workflow_dispatch:
 
 permissions:

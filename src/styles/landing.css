@@ -16,20 +16,7 @@
 .home-hero__inner {
   text-align: center;
 }
-.home-hero__kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 22px;
-  color: #51566a;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.home-hero__kicker span {
-  color: #24a477;
-}
+
 .home-hero h1 {
   max-width: 880px;
   margin: 0 auto;
@@ -133,23 +120,7 @@
     0 16px 45px rgba(28, 34, 57, 0.13),
     0 0 0 3px #dce2ff;
 }
-.home-popular {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  margin-top: 20px;
-  color: #70727a;
-  font-size: 11px;
-}
-.home-popular a {
-  color: #3556d8;
-  font-weight: 800;
-}
-.home-popular a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
+
 .home-hero__stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -179,10 +150,7 @@
 .home-section {
   padding: clamp(68px, 9vw, 112px) 0;
 }
-.opportunities-preview {
-  border-top: 1px solid #dedad2;
-  background: #f7f6f2;
-}
+
 .home-section__heading {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.65fr);
@@ -213,86 +181,7 @@
   font-size: 12px;
   font-weight: 800;
 }
-.home-opportunity-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-}
-.home-opportunity-card {
-  display: flex;
-  min-width: 0;
-  min-height: 320px;
-  flex-direction: column;
-  padding: 25px;
-  border: 1px solid #d8d3c8;
-  border-radius: 13px;
-  background: #fff;
-  box-shadow: 0 4px 0 #ded9ce;
-}
-.home-opportunity-card__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.funding-pill {
-  padding: 5px 8px;
-  font-size: 8px;
-}
-.home-opportunity-card__deadline {
-  display: block;
-  margin-top: 16px;
-  color: #77757b;
-  font-size: 9px;
-  font-weight: 700;
-}
-.home-opportunity-card h3 {
-  margin: 18px 0 9px;
-  color: var(--navy);
-  font-size: 25px;
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.035em;
-}
-.home-opportunity-card__institution {
-  margin: 0 0 18px;
-  color: #5b5d68;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.55;
-}
-.home-opportunity-card__bottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin-top: auto;
-  padding-top: 20px;
-  border-top: 1px solid #e4e0d8;
-}
-.home-opportunity-card__bottom p {
-  margin: 0;
-  color: #286b54;
-  font-size: 10px;
-  font-weight: 700;
-}
-.home-opportunity-card__bottom p span {
-  color: #21a979;
-}
-.home-opportunity-card__bottom .no-contact {
-  color: #89868a;
-}
-.home-opportunity-card__bottom a {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 50%;
-  color: #fff;
-  background: var(--navy);
-  font-weight: 800;
-}
+
 .network-section {
   padding-bottom: 0;
   background: #fff;
@@ -302,7 +191,8 @@
 }
 .network-section .ibmn {
   margin-top: 38px;
-  margin-bottom: 76px;
+  /* 76px + the line of spacing a stray <br> used to add */
+  margin-bottom: calc(76px + 1lh);
 }
 .network-section > .section {
   padding-block: 76px;
@@ -322,9 +212,7 @@
     linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
   background-size: 16px 16px;
 }
-.partners-section__heading {
-  align-items: end;
-}
+
 .partners-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -602,9 +490,7 @@
     grid-template-columns: 1fr;
     gap: 18px;
   }
-  .home-opportunity-grid {
-    grid-template-columns: 1fr;
-  }
+  
   .partners-grid {
     grid-template-columns: 1fr;
   }
@@ -616,9 +502,7 @@
     grid-column: 2;
     justify-self: start;
   }
-  .home-opportunity-card {
-    min-height: 0;
-  }
+  
 }
 @media (max-width: 650px) {
   .home-hero {
@@ -689,7 +573,5 @@
   }
 }
 
-.home-demo-note { margin: 0 auto; padding: 0 12px 24px; color: #51566a; font-size: 12px; line-height: 1.6; }
-.home-demo-note a { color: #3556d8; text-decoration: underline; }
 .home-hero__stats strong { font-variant-numeric: tabular-nums; }
 .home-hero__stats span { text-align: left; }

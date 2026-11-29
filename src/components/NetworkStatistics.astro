@@ -1,13 +1,19 @@
 ---
 import stats from '../data/network-statistics.json';
-const metrics = [['Akademikë', stats.members], ['Shtete', stats.countries], ['Fusha akademike', stats.fields], ['Institucione', stats.institutions], ['Mundësi të ndara', stats.opportunitiesShared], ['Propozime bashkëpunimi', stats.collaborationsShared]];
+import opportunities from '../data/opportunities';
+// Opportunity figures come from the published catalogue, not from hand-entered JSON.
+const opportunityHistory = [...opportunities.filter(o => o.date).reduce((months, o) => {
+  const month = o.date.slice(0, 7);
+  return months.set(month, (months.get(month) ?? 0) + 1);
+}, new Map<string, number>())].map(([label, count]) => ({label, count}));
+const metrics = [['Akademikë', stats.members], ['Shtete', stats.countries], ['Fusha akademike', stats.fields], ['Institucione', stats.institutions], ['Mundësi në katalog', opportunities.length], ['Propozime bashkëpunimi', stats.collaborationsShared]];
 type Row = {label:string,count:number};
 const groups = [
   {title:'Sipas shteteve', kind:'horizontal', rows:stats.byCountry, private:true},
   {title:'Sipas fushave', kind:'horizontal', rows:stats.byField, private:true},
   {title:'Rritja e rrjetit', kind:'line', rows:stats.networkGrowth, private:true},
   {title:'Sipas fazës akademike', kind:'doughnut', rows:stats.byCareerStage, private:true},
-  {title:'Mundësi sipas muajit të afatit', kind:'bar', rows:stats.opportunityHistory, private:false},
+  {title:'Mundësi sipas muajit të afatit', kind:'bar', rows:opportunityHistory, private:false},
 ].map(g => {
   const rows = (g.rows as Row[]).filter(r => typeof r.label === 'string' && r.label.trim() && Number.isSafeInteger(r.count) && r.count >= (g.private ? 5 : 0));
   return {...g, rows: ['horizontal','doughnut'].includes(g.kind) ? rows.sort((a,b)=>b.count-a.count) : rows.sort((a,b)=>a.label.localeCompare(b.label))};
@@ -15,7 +21,7 @@ const groups = [
 ---
 <section class="network-stats container" aria-labelledby="stats-heading">
   <h2 id="stats-heading">Akademix në shifra</h2>
-  {stats.demo && <p><strong>Të dhëna demonstrimi — jo statistika reale të rrjetit.</strong></p>}
+  {stats.demo && <p><strong>Shifrat e anëtarëve janë demonstrim — jo statistika reale të rrjetit. Mundësitë numërohen nga katalogu.</strong></p>}
   <p>Një pasqyrë e komunitetit tonë akademik në rritje, pa publikuar të dhëna individuale.</p>
   <dl class="stats-metrics">
     {metrics.map(([label,value]) => <div><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}
@@ -32,7 +38,9 @@ const groups = [
   <small>{stats.updated ? `Përditësuar: ${stats.updated}. ` : 'Statistikat ende nuk janë publikuar. '}Grupet me më pak se 5 anëtarë nuk shfaqen. Një anëtar mund të përfaqësojë disa fusha.</small>
 </section>
 <script>
-import Chart from 'chart.js/auto';
+import {Chart,BarController,LineController,DoughnutController,BarElement,LineElement,PointElement,ArcElement,CategoryScale,LinearScale,Tooltip,Legend,Filler} from 'chart.js';
+// Register only what the four chart kinds below need (smaller than chart.js/auto).
+Chart.register(BarController,LineController,DoughnutController,BarElement,LineElement,PointElement,ArcElement,CategoryScale,LinearScale,Tooltip,Legend,Filler);
 import type {ChartConfiguration} from 'chart.js';
 function renderCharts(){
   document.querySelectorAll<HTMLCanvasElement>('canvas[data-network-chart]').forEach(canvas=>{

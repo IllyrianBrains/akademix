@@ -1,30 +1,43 @@
 ---
-import type { Mentor } from "../data/mentors";
-import "../styles/mentor-network.css";
-const { mentors, entityLabel = "Mentor" } = Astro.props as {
-  mentors: Mentor[];
+import "../styles/contact-network.css";
+
+export interface NetworkPerson {
+  id: string;
+  name: string;
+  role: string;
+  city?: string;
+  expertiseFields?: string[];
+  opportunityCount?: number;
+  fieldOpportunityCounts?: Record<string, number>;
+  cityOpportunityCounts?: Record<string, number>;
+  opportunities?: { id: string; fields: string[]; city: string }[];
+}
+
+const { people, entityLabel = "Kontakt" } = Astro.props as {
+  people: NetworkPerson[];
   entityLabel?: string;
 };
-const graphMentors = mentors.map((mentor) => ({
-  id: mentor.id,
-  name: mentor.name,
-  role: mentor.role,
-  city: mentor.city || "",
-  // Use only values sourced from fieldsOfExpertise. Specialty tags remain
-  // available on mentor cards and in directory search, never in this graph.
-  fields: mentor.expertiseFields ?? [],
-  opportunityCount: (mentor as any).opportunityCount ?? 1,
-  fieldOpportunityCounts: (mentor as any).fieldOpportunityCounts ?? Object.fromEntries((mentor.expertiseFields ?? []).map((field) => [field, 1])),
-  cityOpportunityCounts: (mentor as any).cityOpportunityCounts ?? (mentor.city ? {[mentor.city]: 1} : {}),
-  opportunities: (mentor as any).opportunities ?? [{id: `mentor-${mentor.id}`, fields: mentor.expertiseFields ?? [], city: mentor.city || ""}],
+const graphPeople = people.map((person) => ({
+  id: person.id,
+  name: person.name,
+  role: person.role,
+  city: person.city || "",
+  fields: person.expertiseFields ?? [],
+  opportunityCount: person.opportunityCount ?? 1,
+  fieldOpportunityCounts: person.fieldOpportunityCounts ?? Object.fromEntries((person.expertiseFields ?? []).map((field) => [field, 1])),
+  cityOpportunityCounts: person.cityOpportunityCounts ?? (person.city ? {[person.city]: 1} : {}),
+  opportunities: person.opportunities ?? [{id: `person-${person.id}`, fields: person.expertiseFields ?? [], city: person.city || ""}],
 }));
+// Text equivalent of the canvas graph for screen readers.
+const fieldCount = new Set(graphPeople.flatMap((p) => p.opportunities.flatMap((o) => o.fields))).size;
+const cityCount = new Set(graphPeople.flatMap((p) => p.opportunities.map((o) => o.city)).filter(Boolean)).size;
 ---
 
-<section class="ibmn" aria-label="Rrjeti i mentorëve">
+<section class="ibmn" aria-label="Rrjeti i kontakteve">
   <div class="ibmn-toolbar">
     <div class="ibmn-legend">
       <span>
-        <i class="mentor"></i>
+        <i class="person"></i>
         {entityLabel}
       </span>
       <span>
@@ -47,36 +60,38 @@ const graphMentors = mentors.map((mentor) => ({
     </div>
   </div>
   <p class="ibmn-touch-help" id="ibmn-touch-help" hidden>
-    Aktivizo hartën për ta lëvizur dhe për të zgjedhur mentorët.
+    Aktivizo hartën për ta lëvizur dhe për të zgjedhur kontaktet.
   </p>
   <div
     id="ibmn-graph"
     class="ibmn-graph"
-    data-mentors={JSON.stringify(graphMentors)}
+    data-people={JSON.stringify(graphPeople)}
     data-entity-label={entityLabel.toLowerCase()}
     role="img"
-    aria-label={`Graf interaktiv i lidhjeve mes ${entityLabel.toLowerCase()}eve, fushave dhe qyteteve`}
+    aria-label={`Graf i lidhjeve mes ${entityLabel.toLowerCase()}eve, fushave dhe qyteteve`}
+    aria-describedby="ibmn-description"
   ></div>
+  <p class="sr-only" id="ibmn-description">
+    {`Grafi lidh ${graphPeople.length} ${entityLabel.toLowerCase()}e me ${fieldCount} fusha dhe ${cityCount} qytete. `}
+    Të njëjtat të dhëna mund të filtrohen sipas fushës, vendndodhjes ose personit
+    me filtrat e katalogut të mundësive.
+  </p>
+  <p class="ibmn-note" id="ibmn-note" aria-live="polite">Zgjidh një pikë në hartë.</p>
 </section>
 
 <script>
-  import cytoscape from "cytoscape";
-
   const container = document.querySelector<HTMLElement>("#ibmn-graph");
   const note = document.querySelector<HTMLElement>("#ibmn-note");
   const touchToggle = document.querySelector<HTMLButtonElement>("#ibmn-touch");
   const touchHelp = document.querySelector<HTMLElement>("#ibmn-touch-help");
-  const fieldSelect =
-    document.querySelector<HTMLSelectElement>("#opportunity-field");
-  const citySelect = document.querySelector<HTMLSelectElement>("#opportunity-location");
-  const searchInput = document.querySelector<HTMLInputElement>("#opportunity-search");
   const clearFilters =
     document.querySelector<HTMLButtonElement>('#opportunity-filters button[type="reset"]');
   const defaultNote = "Zgjidh një pikë në hartë.";
 
-  if (container) {
-    const mentors = JSON.parse(container.dataset.mentors || "[]");
-    const entityLabel = container.dataset.entityLabel || "mentor";
+  const initGraph = async (container: HTMLElement) => {
+    const { default: cytoscape } = await import("cytoscape");
+    const people = JSON.parse(container.dataset.people || "[]");
+    const entityLabel = container.dataset.entityLabel || "kontakt";
     const elements: any[] = [];
     const nodes = new Map<string, any>();
     const edgeIds = new Set<string>();
@@ -110,12 +125,12 @@ const graphMentors = mentors.map((mentor) => ({
       elements.push({ data: { id, source, target, opportunityIds: [opportunityId] } });
     };
 
-    mentors.forEach((mentor: any) => {
-      const person = `mentor:${mentor.id}`;
-      mentor.opportunities.forEach((opportunity: any) => {
-        addNode(person, mentor.name, "mentor", opportunity.id, {
-          mentorId: mentor.id,
-          role: mentor.role,
+    people.forEach((entry: any) => {
+      const person = `person:${entry.id}`;
+      entry.opportunities.forEach((opportunity: any) => {
+        addNode(person, entry.name, "person", opportunity.id, {
+          personId: entry.id,
+          role: entry.role,
         });
         opportunity.fields.forEach((name: string) => {
           addNode(`field:${name.toLowerCase()}`, name, "field", opportunity.id, {
@@ -147,7 +162,7 @@ const graphMentors = mentors.map((mentor) => ({
             "font-weight": 600,
             color: "#505158",
             "text-wrap": "wrap",
-            "text-max-width": isNarrow ? 70 : 100,
+            "text-max-width": isNarrow ? "70px" : "100px",
             "text-valign": "bottom",
             "text-margin-y": 7,
             width: 18,
@@ -156,7 +171,7 @@ const graphMentors = mentors.map((mentor) => ({
           },
         },
         {
-          selector: 'node[type="mentor"]',
+          selector: 'node[type="person"]',
           style: {
             width: (node: any) => nodeSize(node, 30, 5, 58),
             height: (node: any) => nodeSize(node, 30, 5, 58),
@@ -229,11 +244,11 @@ const graphMentors = mentors.map((mentor) => ({
         cy.nodes().forEach((node) => {
           const related = (node.data("opportunityIds") as string[]).filter((id) => allowed.has(id));
           node.data("opportunityCount", Math.max(1, related.length));
-          related.length ? node.show() : node.hide();
+          node.style("display", related.length ? "element" : "none");
         });
         cy.edges().forEach((edge) => {
           const visible = (edge.data("opportunityIds") as string[]).some((id) => allowed.has(id));
-          visible ? edge.show() : edge.hide();
+          edge.style("display", visible ? "element" : "none");
         });
       });
       cy.elements().removeClass("faded focused");
@@ -241,7 +256,23 @@ const graphMentors = mentors.map((mentor) => ({
       const visibleNodes = cy.nodes().filter((node) => node.visible());
       if (visibleNodes.length) cy.fit(visibleNodes, 40);
     };
+    // True while the graph itself is writing to the catalogue filters. The
+    // catalogue then re-emits its filtered ids, but hiding nodes in response
+    // would leave the user unable to pick another node.
+    let graphDriven = false;
+    let graphFilterActive = false;
+    const setCatalogueFilter = (filters: { query?: string; field?: string; city?: string }) => {
+      graphDriven = true;
+      try {
+        document.dispatchEvent(new CustomEvent("akademix:set-filters", { detail: filters }));
+        graphFilterActive = Object.values(filters).some(Boolean);
+      } finally {
+        graphDriven = false;
+      }
+    };
     document.addEventListener("akademix:opportunities-filtered", (event) => {
+      if (graphDriven) return;
+      graphFilterActive = false;
       applyOpportunityFilter((event as CustomEvent<{ids: string[]}>).detail.ids);
     });
     const initialFilter = (window as any).akademixOpportunityFilterIds;
@@ -263,7 +294,7 @@ const graphMentors = mentors.map((mentor) => ({
         touchHelp.hidden = !touch;
         touchHelp.textContent = touchActive
           ? "Lëvize hartën me gisht dhe përdor dy gishta për zmadhim. Çaktivizoje për të lëvizur faqen."
-          : "Aktivizo hartën për ta lëvizur dhe për të zgjedhur mentorët.";
+          : "Aktivizo hartën për ta lëvizur dhe për të zgjedhur kontaktet.";
       }
       container.dataset.interactive = String(!touch || touchActive);
     };
@@ -304,9 +335,8 @@ const graphMentors = mentors.map((mentor) => ({
       node.closedNeighborhood().removeClass("faded");
       node.addClass("focused");
       const type = node.data("type");
-      if (type === "mentor" && searchInput) {
-        searchInput.value = node.data("label");
-        searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+      if (type === "person") {
+        setCatalogueFilter({ query: node.data("label") });
         say((target) =>
           target.append(
             strong(node.data("label")),
@@ -314,15 +344,9 @@ const graphMentors = mentors.map((mentor) => ({
             link("Shiko mundësitë ↓", "#mundesite"),
           ),
         );
-      } else if (type === "field" && fieldSelect) {
-        const hasOption = [...fieldSelect.options].some(
-          (option) => option.value === node.data("field"),
-        );
-        if (hasOption) {
-          fieldSelect.value = node.data("field");
-          fieldSelect.dispatchEvent(new Event("change", { bubbles: true }));
-        }
-        const count = node.neighborhood('node[type="mentor"]').length;
+      } else if (type === "field") {
+        setCatalogueFilter({ field: node.data("field") });
+        const count = node.neighborhood('node[type="person"]').length;
         say((target) =>
           target.append(
             strong(node.data("label")),
@@ -330,16 +354,9 @@ const graphMentors = mentors.map((mentor) => ({
             link("Shiko mundësitë ↓", "#mundesite"),
           ),
         );
-      } else if (type === "city" && citySelect) {
-        const city = String(node.data("label")).toLowerCase();
-        const matchingOption = [...citySelect.options].find(
-          (option) => option.value.toLowerCase().startsWith(city),
-        );
-        if (matchingOption) {
-          citySelect.value = matchingOption.value;
-          citySelect.dispatchEvent(new Event("change", { bubbles: true }));
-        }
-        const count = node.neighborhood('node[type="mentor"]').length;
+      } else if (type === "city") {
+        setCatalogueFilter({ city: node.data("label") });
+        const count = node.neighborhood('node[type="person"]').length;
         say((target) =>
           target.append(
             strong(node.data("label")),
@@ -348,7 +365,7 @@ const graphMentors = mentors.map((mentor) => ({
           ),
         );
       } else {
-        const count = node.neighborhood('node[type="mentor"]').length;
+        const count = node.neighborhood('node[type="person"]').length;
         say((target) =>
           target.append(
             strong(node.data("label")),
@@ -358,7 +375,9 @@ const graphMentors = mentors.map((mentor) => ({
       }
     });
     cy.on("tap", (event) => {
-      if (event.target === cy) clear();
+      if (event.target !== cy) return;
+      clear();
+      if (graphFilterActive) setCatalogueFilter({});
     });
     clearFilters?.addEventListener("click", () => {
       clear();
@@ -376,5 +395,19 @@ const graphMentors = mentors.map((mentor) => ({
         cy.fit(undefined, 40);
       }, 150);
     });
-  }
+  };
+  // Load the library only when the section is about to scroll into view.
+  const whenNearViewport = (target: HTMLElement, start: () => void) => {
+    if (!("IntersectionObserver" in window)) return start();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        start();
+      },
+      { rootMargin: "400px 0px" },
+    );
+    observer.observe(target);
+  };
+  if (container) whenNearViewport(container, () => void initGraph(container));
 </script>

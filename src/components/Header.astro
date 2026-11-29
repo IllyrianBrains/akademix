@@ -43,11 +43,8 @@ const isPartners = Astro.url.pathname === `${base}partneret/`;
     >
       Partnerët
     </a>
-    <a
-      class="nav-cta"
-      href="mailto:illyrianbrains@gmail.com?subject=Shto%20një%20mundësi%20në%20Akademix"
-    >
-      Shto një mundësi <span aria-hidden="true">↗</span>
+    <a class="nav-cta" href={`${base}kontribuo/?type=opportunity`}>
+      Shto një mundësi <span aria-hidden="true">→</span>
     </a>
   </nav>
 </header>

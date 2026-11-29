@@ -1,11 +1,113 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import Header from '../components/Header.astro';
-import Footer from '../components/Footer.astro';
-import '../styles/exchange.css';
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import "../styles/exchange.css";
 ---
-<BaseLayout title="Kontribuo · Akademix"><Header/><main class="exchange"><div class="container exchange-page"><p class="exchange-kicker">AKADEMIX / KONTRIBUO</p><h1>Ndaj me komunitetin.</h1><p class="exchange-lead">Dërgo një mundësi, një propozim bashkëpunimi ose interesin për t’iu bashkuar rrjetit. Formulari përgatit një email privat për ekipin. Asnjë e dhënë nuk publikohet automatikisht.</p><form class="exchange-form" id="contribution"><label>Lloji<select name="type" required><option value="opportunity">Mundësi akademike</option><option value="collaboration">Bashkëpunim</option><option value="profile">Interes për rrjetin</option></select></label><label>Titulli<input name="title" required maxlength="180"/></label><label>Fusha / institucioni<input name="field" required/></label><label>Përshkrimi<textarea name="description" rows="5" required></textarea></label><label>Lidhja zyrtare (opsionale)<input name="url" type="url"/></label><label>Afati (opsional)<input name="date" type="date"/></label><label>Emri dhe kontakti<input name="contact" required/></label><label><span><input style="width:auto" type="checkbox" required/> Kam leje të ndaj informacionin dhe kontaktet e përfshira.</span></label><button class="primary-action" type="submit">Përgatit emailin →</button><p id="contribution-note" aria-live="polite"></p></form></div></main><Footer/></BaseLayout>
+
+<BaseLayout title="Kontribuo · Akademix">
+  <Header />
+  <main class="exchange">
+    <div class="container exchange-page">
+      <p class="exchange-kicker">AKADEMIX / KONTRIBUO</p>
+      <h1>Ndaj me komunitetin.</h1>
+      <p class="exchange-lead">
+        Dërgo një mundësi, një propozim bashkëpunimi ose interesin për t’iu
+        bashkuar rrjetit. Formulari përgatit një email privat për ekipin. Asnjë
+        e dhënë nuk publikohet automatikisht.
+      </p>
+      <form class="exchange-form" id="contribution">
+        <label>
+          Lloji
+          <select name="type" required>
+            <option value="opportunity">Mundësi akademike</option>
+            <option value="collaboration">Bashkëpunim</option>
+            <option value="profile">Interes për rrjetin</option>
+          </select>
+        </label>
+        <label>
+          Titulli
+          <input name="title" required maxlength="180" />
+        </label>
+        <label>
+          Fusha / institucioni
+          <input name="field" required maxlength="180" />
+        </label>
+        <label>
+          Përshkrimi
+          <textarea name="description" rows="5" required maxlength="1500"
+          ></textarea>
+        </label>
+        <label>
+          Lidhja zyrtare (opsionale)
+          <input name="url" type="url" />
+        </label>
+        <label>
+          Afati (opsional)
+          <input name="date" type="date" />
+        </label>
+        <label>
+          Emri dhe kontakti
+          <input name="contact" required maxlength="180" />
+        </label>
+        <label class="exchange-consent">
+          <input name="consent" type="checkbox" required />
+          <span>Kam leje të ndaj informacionin dhe kontaktet e përfshira.</span>
+        </label>
+        <button class="primary-action" type="submit">Përgatit emailin →</button>
+        <p id="contribution-note" aria-live="polite"></p>
+      </form>
+    </div>
+  </main>
+  <Footer />
+</BaseLayout>
+
 <script>
-const form = document.querySelector<HTMLFormElement>('#contribution');
-if(form){const type = new URLSearchParams(location.search).get('type'); const select = form.elements.namedItem('type') as HTMLSelectElement; if(type && ['opportunity','collaboration','profile'].includes(type)) select.value=type; form.addEventListener('submit',event=>{event.preventDefault(); const data=new FormData(form); const labels={opportunity:'Mundësi akademike',collaboration:'Bashkëpunim',profile:'Interes për rrjetin'}; const kind=labels[select.value as keyof typeof labels]; const body=[`Lloji: ${kind}`,`Titulli: ${data.get('title')}`,`Fusha / institucioni: ${data.get('field')}`,`Përshkrimi: ${data.get('description')}`,`Lidhja: ${data.get('url')}`,`Afati: ${data.get('date')}`,`Kontakti: ${data.get('contact')}`].join('\n\n'); location.href=`mailto:illyrianbrains@gmail.com?subject=${encodeURIComponent('Akademix: '+kind)}&body=${encodeURIComponent(body)}`; document.querySelector('#contribution-note')!.textContent='Dërgo emailin nga aplikacioni yt i emailit. Nëse nuk hapet, kontakto illyrianbrains@gmail.com.';});}
+  const labels = {
+    opportunity: "Mundësi akademike",
+    collaboration: "Bashkëpunim",
+    profile: "Interes për rrjetin",
+  } as const;
+  type Kind = keyof typeof labels;
+
+  const form = document.querySelector<HTMLFormElement>("#contribution");
+  const note = document.querySelector<HTMLElement>("#contribution-note");
+
+  if (form) {
+    const select = form.elements.namedItem("type") as HTMLSelectElement;
+    const requested = new URLSearchParams(location.search).get("type");
+    if (requested && requested in labels) select.value = requested;
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const data = new FormData(form);
+      const kind = labels[select.value as Kind];
+      const body = [
+        `Lloji: ${kind}`,
+        `Titulli: ${data.get("title")}`,
+        `Fusha / institucioni: ${data.get("field")}`,
+        `Përshkrimi: ${data.get("description")}`,
+        `Lidhja: ${data.get("url")}`,
+        `Afati: ${data.get("date")}`,
+        `Kontakti: ${data.get("contact")}`,
+      ].join("\n\n");
+      const href =
+        `mailto:illyrianbrains@gmail.com` +
+        `?subject=${encodeURIComponent(`Akademix: ${kind}`)}` +
+        `&body=${encodeURIComponent(body)}`;
+
+      // Prefer the copy-friendly email dialog; fall back to the mail client.
+      const handled = !document.dispatchEvent(
+        new CustomEvent("akademix:open-email", {
+          detail: { href },
+          cancelable: true,
+        }),
+      );
+      if (!handled) location.href = href;
+      if (note) {
+        note.textContent =
+          "Dërgo emailin nga aplikacioni yt i emailit. Nëse nuk hapet, kontakto illyrianbrains@gmail.com.";
+      }
+    });
+  }
 </script>

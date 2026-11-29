@@ -1,0 +1,235 @@
+---
+import type { GetStaticPaths } from "astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Header from "../../components/Header.astro";
+import Footer from "../../components/Footer.astro";
+import opportunities, { type Opportunity } from "../../data/opportunities";
+
+export const getStaticPaths = (() =>
+  opportunities.map((opportunity) => ({
+    params: { id: opportunity.id },
+    props: { opportunity },
+  }))) satisfies GetStaticPaths;
+
+const { opportunity } = Astro.props as { opportunity: Opportunity };
+const base = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
+const formattedDate = opportunity.date
+  ? new Intl.DateTimeFormat("sq-AL", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(`${opportunity.date}T12:00:00Z`))
+  : "Pa afat";
+const summary =
+  opportunity.description.length > 160
+    ? `${opportunity.description.slice(0, 157).trimEnd()}…`
+    : opportunity.description;
+---
+
+<BaseLayout
+  title={`${opportunity.title} · Akademix`}
+  description={summary || `${opportunity.category} · ${opportunity.location}`}
+>
+  <Header />
+  <main class="opportunity-page">
+    <div class="container">
+      <a class="opportunity-page__back" href={`${base}#mundesite`}>
+        ← Të gjitha mundësitë
+      </a>
+      <article>
+        <p class="opportunity-page__category">{opportunity.category}</p>
+        <h1>{opportunity.title}</h1>
+        <dl class="opportunity-page__facts">
+          <div>
+            <dt>Afati</dt>
+            <dd>
+              {opportunity.date ? (
+                <time datetime={opportunity.date}>{formattedDate}</time>
+              ) : (
+                formattedDate
+              )}
+              <span
+                class="opportunity-page__badge"
+                data-deadline={opportunity.date}
+                hidden
+              ></span>
+            </dd>
+          </div>
+          <div>
+            <dt>Vendndodhja</dt>
+            <dd>{opportunity.location || "—"}</dd>
+          </div>
+          {opportunity.fields.length > 0 && (
+            <div>
+              <dt>Fushat</dt>
+              <dd>{opportunity.fields.join(", ")}</dd>
+            </div>
+          )}
+        </dl>
+
+        {opportunity.description && (
+          <p class="opportunity-page__description">{opportunity.description}</p>
+        )}
+
+        <div class="opportunity-page__actions">
+          {opportunity.url && (
+            <a
+              class="is-primary"
+              href={opportunity.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Thirrja zyrtare <span aria-hidden="true">↗</span>
+            </a>
+          )}
+          {opportunity.date && (
+            <a href={`${base}mundesi/${opportunity.id}.ics`} download>
+              Shto në kalendar
+            </a>
+          )}
+        </div>
+
+        {opportunity.person.name && (
+          <section class="opportunity-page__contact" aria-labelledby="contact-title">
+            <h2 id="contact-title">Personi i kontaktit</h2>
+            <p>
+              <strong>{opportunity.person.name}</strong>
+              {opportunity.person.title && <span>{opportunity.person.title}</span>}
+            </p>
+            {opportunity.person.linkedinUrl && (
+              <a
+                href={opportunity.person.linkedinUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Kontakto në LinkedIn <span aria-hidden="true">↗</span>
+              </a>
+            )}
+          </section>
+        )}
+      </article>
+    </div>
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+  import { deadlineBadge } from "../../scripts/opportunity-browser.js";
+  const badge = document.querySelector<HTMLElement>(".opportunity-page__badge");
+  if (badge) {
+    const text = deadlineBadge(badge.dataset.deadline ?? "");
+    badge.textContent = text;
+    badge.hidden = !text;
+  }
+</script>
+
+<style>
+  .opportunity-page {
+    padding: 48px 0 88px;
+    color: var(--ink);
+  }
+  .opportunity-page article {
+    max-width: 760px;
+  }
+  .opportunity-page__back {
+    display: inline-block;
+    margin-bottom: 32px;
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .opportunity-page__category {
+    margin: 0 0 12px;
+    color: #465b9a;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .opportunity-page h1 {
+    margin: 0 0 28px;
+    font-size: clamp(30px, 5vw, 52px);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+  .opportunity-page__facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin: 0 0 28px;
+    padding: 20px 0;
+    border-block: 1px solid var(--line);
+  }
+  .opportunity-page__facts dt {
+    color: #606775;
+    font-size: 12px;
+  }
+  .opportunity-page__facts dd {
+    margin: 4px 0 0;
+    font-weight: 600;
+  }
+  .opportunity-page__badge {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    color: #6b4a25;
+    background: #f6ead8;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .opportunity-page__badge[hidden] {
+    display: none;
+  }
+  .opportunity-page__description {
+    margin: 0 0 28px;
+    color: #3d424d;
+    font-size: 18px;
+    line-height: 1.6;
+  }
+  .opportunity-page__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 40px;
+  }
+  .opportunity-page__actions a {
+    padding: 12px 18px;
+    border-radius: 5px;
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1px #c9d2f3;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .opportunity-page__actions a.is-primary {
+    color: #fff;
+    background: var(--accent);
+    box-shadow: none;
+  }
+  .opportunity-page__contact {
+    padding: 20px 24px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  .opportunity-page__contact h2 {
+    margin: 0 0 8px;
+    color: #606775;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .opportunity-page__contact p {
+    display: grid;
+    gap: 2px;
+    margin: 0 0 12px;
+  }
+  .opportunity-page__contact span {
+    color: #606775;
+  }
+  .opportunity-page__contact a {
+    color: var(--accent);
+    font-weight: 700;
+  }
+</style>

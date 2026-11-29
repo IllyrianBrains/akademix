@@ -4,7 +4,6 @@
   "countries": 8,
   "fields": 6,
   "institutions": 42,
-  "opportunitiesShared": 67,
   "collaborationsShared": 7,
   "byCountry": [
     {
@@ -108,32 +107,6 @@
     {
       "label": "Studiues të tjerë",
       "count": 30
-    }
-  ],
-  "opportunityHistory": [
-    {
-      "label": "2027-01",
-      "count": 11
-    },
-    {
-      "label": "2027-02",
-      "count": 14
-    },
-    {
-      "label": "2027-03",
-      "count": 14
-    },
-    {
-      "label": "2027-04",
-      "count": 12
-    },
-    {
-      "label": "2027-05",
-      "count": 8
-    },
-    {
-      "label": "2027-06",
-      "count": 8
     }
   ],
   "demo": true

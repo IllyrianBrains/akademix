@@ -1,25 +1,20 @@
 .exchange { --orange:#3556d8; --blue:#3556d8; --navy:#171c29; --cream:#f6f7fa; color:var(--ink); }
 .exchange h1,.exchange h2,.exchange h3 { font-family:var(--font-body); letter-spacing:-.035em; }
-.exchange-hero {background:#f5f6fa; padding:76px 0 64px; border-bottom:1px solid var(--line);}
+
 .exchange-kicker {font-size:11px; font-weight:700; letter-spacing:.14em; color:#465b9a; margin:0 0 22px;}
 .exchange h1 {font-size:clamp(34px,5.5vw,64px); line-height:1.08; font-weight:700; margin:0 0 20px;}
 .exchange-lead {max-width:680px; color:#515968; font-size:18px; margin:0 0 28px;}
-.exchange-actions {display:flex; flex-wrap:wrap; gap:12px; align-items:center;}
-.primary-action,.secondary-action {display:inline-flex; padding:12px 19px; border-radius:5px; font-size:14px; font-weight:600; align-items:center; justify-content:center;}
+
+.primary-action {display:inline-flex; padding:12px 19px; border-radius:5px; font-size:14px; font-weight:600; align-items:center; justify-content:center;}
 .primary-action {background:var(--accent); color:white; border:1px solid var(--accent);}
-.secondary-action {border:1px solid #c8cdd8; background:white;}
-.exchange-nav {display:grid; grid-template-columns:repeat(3,1fr); border-bottom:1px solid var(--line);}
-.exchange-nav a {padding:24px 20px 24px 0; display:grid; gap:4px;}
-.exchange-nav strong {font-size:16px; color:var(--accent-dark);}
-.exchange-nav span {font-size:13px; color:#606775;}
+
 .exchange .catalogue {padding:48px 0; background:white;}
 .exchange .catalogue-heading h2 {font-size:32px;}
 .exchange .filter-panel {background:#f6f7fa; border:1px solid #e0e3eb; border-radius:6px; box-shadow:none;}
 .exchange .opportunity-card {border:1px solid #e0e3eb; border-radius:6px; box-shadow:none;}
 .exchange .opportunity-card__index {display:none;}
 .exchange .opportunity-card {grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,.8fr);}
-.exchange-bottom {border-top:1px solid var(--line); padding:36px 0 52px; display:flex; align-items:center; justify-content:space-between; gap:24px;}
-.exchange-bottom p {max-width:650px;color:#606775;}
+
 .exchange-page {padding:55px 0 80px; min-height:55vh;}
 .exchange-panel {border:1px solid var(--line); padding:24px; border-radius:6px; margin:24px 0;}
 .exchange-form {max-width:680px; display:grid; gap:16px;}
@@ -27,7 +22,7 @@
 .exchange-form input,.exchange-form select,.exchange-form textarea {font:inherit; padding:10px; border:1px solid #c8cdd8; border-radius:4px; width:100%; background:white; color:#17181d;}
 .exchange-form button {justify-self:start; cursor:pointer;}
 .exchange a:focus-visible,.exchange button:focus-visible {outline:3px solid #8298ed; outline-offset:3px;}
-@media(max-width:760px){.exchange-nav {grid-template-columns:1fr;}.exchange-nav a {border-bottom:1px solid var(--line);padding:14px 0;}.exchange .opportunity-card {grid-template-columns:1fr;}.exchange-bottom {align-items:flex-start;flex-direction:column;}.exchange-hero {padding:44px 0;}}
-.community-note {display:flex;align-items:center;justify-content:space-between;gap:24px;padding:32px 0;border-bottom:1px solid var(--line);}
-.community-note h2 {font-size:23px;margin:0 0 8px;}.community-note p {max-width:680px;margin:0;color:#515968;}.community-note a {white-space:nowrap;font-weight:600;}
-@media(max-width:760px){.community-note{flex-direction:column;align-items:flex-start;}}
+@media(max-width:760px){.exchange .opportunity-card {grid-template-columns:1fr;}}
+
+.exchange-form .exchange-consent {display:flex; align-items:flex-start; gap:10px; font-weight:500;}
+.exchange-form .exchange-consent input {width:auto; margin-top:3px; flex:none;}

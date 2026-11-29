@@ -1,4 +1,13 @@
 ---
+// Self-hosted Inter (no requests to Google Fonts). Latin covers Albanian ë/ç.
+import "@fontsource/inter/latin-400.css";
+import "@fontsource/inter/latin-500.css";
+import "@fontsource/inter/latin-600.css";
+import "@fontsource/inter/latin-700.css";
+import "@fontsource/inter/latin-800.css";
+import "@fontsource/inter/latin-ext-400.css";
+import "@fontsource/inter/latin-ext-600.css";
+import "@fontsource/inter/latin-ext-700.css";
 import "../styles/site-shell.css";
 import EmailDialog from "../components/EmailDialog.astro";
 const {
@@ -14,15 +23,15 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 <html lang="sq">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <link rel="icon" type="image/png" href={`${base}assets/fv.png`} />
     <link rel="canonical" href={canonicalURL} />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
+      rel="alternate"
+      type="application/rss+xml"
+      title="Akademix · Mundësi akademike"
+      href={`${base}rss.xml`}
     />
     <title>{title}</title>
     <meta property="og:type" content="website" />

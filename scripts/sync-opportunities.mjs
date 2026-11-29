@@ -1,11 +1,16 @@
 import { writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname } from 'node:path';
+import { missingColumns } from '../src/data/csv.js';
 
 const CSV_URL = process.env.OPPORTUNITIES_CSV;
+// --optional (used by `npm run dev`): warn and keep going if the download
+// fails, instead of stopping the dev server. Builds stay strict.
+const OPTIONAL = process.argv.includes('--optional');
 
+// Git-ignored; src/data/opportunities.ts prefers it over the committed demo CSV.
 const DATA_PATH = fileURLToPath(
-  new URL('../src/data/opportunities.csv', import.meta.url),
+  new URL('../src/data/opportunities.generated.csv', import.meta.url),
 );
 
 function getCsvUrl(value) {
@@ -44,7 +49,7 @@ function getCsvUrl(value) {
 async function main() {
   if (!CSV_URL) {
     console.warn(
-      'OPPORTUNITIES_CSV not set — keeping existing opportunities.csv.'
+      'OPPORTUNITIES_CSV not set — using the demo opportunities.csv.'
     );
     return;
   }
@@ -73,13 +78,25 @@ async function main() {
     );
   }
 
+  const missing = missingColumns(csv);
+  if (missing.length) {
+    throw new Error(
+      `Sheet is missing required column(s): ${missing.join(', ')}. ` +
+        'Check the header row of the Google Sheet.',
+    );
+  }
+
   await mkdir(dirname(DATA_PATH), { recursive: true });
   await writeFile(DATA_PATH, csv, 'utf8');
 
-  console.log('Updated src/data/opportunities.csv');
+  console.log('Updated src/data/opportunities.generated.csv');
 }
 
 main().catch((err) => {
+  if (OPTIONAL) {
+    console.warn(`Opportunities sync skipped: ${err.message}`);
+    return;
+  }
   console.error(err.message);
   process.exit(1);
 });

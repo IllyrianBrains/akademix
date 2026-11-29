@@ -2,10 +2,11 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
-import MentorMap from "../components/MentorMap.astro";
-import MentorNetworkGraph from "../components/MentorNetworkGraph.astro";
+import OpportunityMap from "../components/OpportunityMap.astro";
+import ContactNetwork from "../components/ContactNetwork.astro";
 import OpportunityCatalogue from "../components/OpportunityCatalogue.astro";
 import opportunities from "../data/opportunities";
+import { cityName } from "../data/cities";
 import "../styles/opportunities.css";
 import "../styles/profile-landing.css";
 import "../styles/landing.css";
@@ -16,7 +17,7 @@ for (const opportunity of opportunities) {
   const contact = opportunity.person;
   if (contact.name) {
     const personId = `${contact.name}|${contact.linkedinUrl}`;
-    const city = opportunity.location.split(",")[0].trim();
+    const city = cityName(opportunity.location);
     const person = peopleById.get(personId) ?? {
       id: `${contact.name}|${contact.linkedinUrl}`,
       name: contact.name,
@@ -51,7 +52,6 @@ for (const opportunity of opportunities) {
   }
 }
 const networkPeople = [...peopleById.values()];
-const categoryLinks = [...new Set(opportunities.map((item) => item.category))].sort();
 const locationCount = new Set(opportunities.map((item) => item.location)).size;
 ---
 
@@ -63,13 +63,11 @@ const locationCount = new Set(opportunities.map((item) => item.location)).size;
   <main class="akademix-home">
     <section class="home-hero">
       <div class="container home-hero__inner">
-        <h1>
-          Mbështetje për aplikime. <br>
-
-        </h1>
+        <h1>Mbështetje për aplikime.</h1>
         <p class="home-hero__lead">
-          Nëse po nisni një rrugë në kërkim dhe keni nevojë për rishikim të dokumentave apo tezës për aplikime
-          për internship, masters, PhD, konferenca, funding.
+          Po nis një rrugë në kërkim? Të ndihmojmë me rishikimin e dokumenteve
+          dhe të tezës për aplikime në praktika, master, PhD, konferenca dhe
+          financime.
         </p>
         <form
           class="home-search"
@@ -128,7 +126,7 @@ const locationCount = new Set(opportunities.map((item) => item.location)).size;
       </div>
     </section>
 
-    <MentorMap opportunities={opportunities} />
+    <OpportunityMap opportunities={opportunities} />
 
     <OpportunityCatalogue />
 
@@ -148,8 +146,7 @@ const locationCount = new Set(opportunities.map((item) => item.location)).size;
               nga afër.
             </p>
           </header>
-          <MentorNetworkGraph mentors={networkPeople} entityLabel="Kontakt" />
-          <br>
+          <ContactNetwork people={networkPeople} entityLabel="Kontakt" />
         </div>
       </section>
     )}
