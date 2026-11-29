@@ -61,10 +61,10 @@ from the map) are printed as warnings during the build. A missing column stops t
 
 ## Statistika
 
-The standalone `/statistika/` page uses Chart.js. Opportunity figures are computed from
-the catalogue. Member figures come from `src/data/network-statistics.json`: publish only
-approved aggregate data, never individual records; groups under 5 are hidden. While
-`"demo": true` is set, the page labels the member figures as demonstration data.
+The standalone `/statistika/` page uses Chart.js. Every figure is computed at build time
+from the published opportunities (`src/data/opportunity-statistics.ts`): counts by category,
+country (last part of `location`), field and deadline month, plus open/passed deadlines
+relative to the build date. There is no hand-entered statistics file.
 
 ## Deploy
 

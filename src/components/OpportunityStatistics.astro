@@ -1,30 +1,16 @@
 ---
-import stats from '../data/network-statistics.json';
 import opportunities from '../data/opportunities';
-// Opportunity figures come from the published catalogue, not from hand-entered JSON.
-const opportunityHistory = [...opportunities.filter(o => o.date).reduce((months, o) => {
-  const month = o.date.slice(0, 7);
-  return months.set(month, (months.get(month) ?? 0) + 1);
-}, new Map<string, number>())].map(([label, count]) => ({label, count}));
-const metrics = [['Akademikë', stats.members], ['Shtete', stats.countries], ['Fusha akademike', stats.fields], ['Institucione', stats.institutions], ['Mundësi në katalog', opportunities.length], ['Propozime bashkëpunimi', stats.collaborationsShared]];
-type Row = {label:string,count:number};
-const groups = [
-  {title:'Sipas shteteve', kind:'horizontal', rows:stats.byCountry, private:true},
-  {title:'Sipas fushave', kind:'horizontal', rows:stats.byField, private:true},
-  {title:'Rritja e rrjetit', kind:'line', rows:stats.networkGrowth, private:true},
-  {title:'Sipas fazës akademike', kind:'doughnut', rows:stats.byCareerStage, private:true},
-  {title:'Mundësi sipas muajit të afatit', kind:'bar', rows:opportunityHistory, private:false},
-].map(g => {
-  const rows = (g.rows as Row[]).filter(r => typeof r.label === 'string' && r.label.trim() && Number.isSafeInteger(r.count) && r.count >= (g.private ? 5 : 0));
-  return {...g, rows: ['horizontal','doughnut'].includes(g.kind) ? rows.sort((a,b)=>b.count-a.count) : rows.sort((a,b)=>a.label.localeCompare(b.label))};
-}).filter(g=>g.rows.length);
+import { opportunityStatistics } from '../data/opportunity-statistics';
+
+const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
+const { metrics, groups, today } = opportunityStatistics(opportunities);
+const updated = new Intl.DateTimeFormat('sq-AL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${today}T12:00:00Z`));
 ---
 <section class="network-stats container" aria-labelledby="stats-heading">
-  <h2 id="stats-heading">Akademix në shifra</h2>
-  {stats.demo && <p><strong>Shifrat e anëtarëve janë demonstrim — jo statistika reale të rrjetit. Mundësitë numërohen nga katalogu.</strong></p>}
-  <p>Një pasqyrë e komunitetit tonë akademik në rritje, pa publikuar të dhëna individuale.</p>
+  <h2 id="stats-heading">Mundësitë në shifra</h2>
+  <p>Të gjitha shifrat llogariten nga <a href={`${base}#mundesite`}>katalogu i mundësive</a> dhe përditësohen sa herë që ai përditësohet.</p>
   <dl class="stats-metrics">
-    {metrics.map(([label,value]) => <div><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}
+    {metrics.map(([label,value]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}
   </dl>
   {groups.length ? <div class="stats-groups">
     {groups.map((group,i) => <section aria-labelledby={`chart-title-${i}`}>
@@ -34,12 +20,12 @@ const groups = [
       </div>
       <details open class="chart-data" id={`chart-data-${i}`}><summary>Të dhënat</summary><table><thead><tr><th scope="col">Kategoria / Periudha</th><th scope="col">Numri</th></tr></thead><tbody>{group.rows.map(r=><tr><th scope="row">{r.label}</th><td>{r.count}</td></tr>)}</tbody></table></details>
     </section>)}
-  </div> : <p>Statistikat e detajuara do të publikohen pas verifikimit.</p>}
-  <small>{stats.updated ? `Përditësuar: ${stats.updated}. ` : 'Statistikat ende nuk janë publikuar. '}Grupet me më pak se 5 anëtarë nuk shfaqen. Një anëtar mund të përfaqësojë disa fusha.</small>
+  </div> : <p>Katalogu është ende bosh.</p>}
+  <small>Llogaritur më {updated}. Afatet krahasohen me këtë datë. Një mundësi mund të ketë disa fusha.</small>
 </section>
 <script>
 import {Chart,BarController,LineController,DoughnutController,BarElement,LineElement,PointElement,ArcElement,CategoryScale,LinearScale,Tooltip,Legend,Filler} from 'chart.js';
-// Register only what the four chart kinds below need (smaller than chart.js/auto).
+// Register only what the chart kinds below need (smaller than chart.js/auto).
 Chart.register(BarController,LineController,DoughnutController,BarElement,LineElement,PointElement,ArcElement,CategoryScale,LinearScale,Tooltip,Legend,Filler);
 import type {ChartConfiguration} from 'chart.js';
 function renderCharts(){
