@@ -5,46 +5,30 @@ export interface NetworkPerson {
   id: string;
   name: string;
   role: string;
-  city?: string;
-  expertiseFields?: string[];
-  opportunityCount?: number;
-  fieldOpportunityCounts?: Record<string, number>;
-  cityOpportunityCounts?: Record<string, number>;
-  opportunities?: { id: string; fields: string[]; city: string }[];
+  example?: boolean;
+  opportunities: { id: string; title?: string; fields: string[]; city: string }[];
 }
 
-const { people, entityLabel = "Kontakt" } = Astro.props as {
+const { people } = Astro.props as {
   people: NetworkPerson[];
-  entityLabel?: string;
 };
-const graphPeople = people.map((person) => ({
-  id: person.id,
-  name: person.name,
-  role: person.role,
-  city: person.city || "",
-  fields: person.expertiseFields ?? [],
-  opportunityCount: person.opportunityCount ?? 1,
-  fieldOpportunityCounts: person.fieldOpportunityCounts ?? Object.fromEntries((person.expertiseFields ?? []).map((field) => [field, 1])),
-  cityOpportunityCounts: person.cityOpportunityCounts ?? (person.city ? {[person.city]: 1} : {}),
-  opportunities: person.opportunities ?? [{id: `person-${person.id}`, fields: person.expertiseFields ?? [], city: person.city || ""}],
-}));
 // Text equivalent of the canvas graph for screen readers.
-const fieldCount = new Set(graphPeople.flatMap((p) => p.opportunities.flatMap((o) => o.fields))).size;
-const cityCount = new Set(graphPeople.flatMap((p) => p.opportunities.map((o) => o.city)).filter(Boolean)).size;
+const fieldCount = new Set(people.flatMap((p) => p.opportunities.flatMap((o) => o.fields))).size;
+const cityCount = new Set(people.flatMap((p) => p.opportunities.map((o) => o.city)).filter(Boolean)).size;
+const exampleCount = people.filter((person) => person.example).length;
+const contactCount = people.length - exampleCount;
 ---
 
-<section class="ibmn" aria-label="Rrjeti i kontakteve">
+<section class="ibmn" aria-label="Rrjeti i kontakteve dhe referencave">
   <div class="ibmn-toolbar">
     <div class="ibmn-legend">
-      <span>
-        <i class="person"></i>
-        {entityLabel}
-      </span>
+      {contactCount > 0 && <span><i class="person"></i>Kontakt</span>}
+      {exampleCount > 0 && <span><i class="example"></i>Referencë fiktive</span>}
       <span>
         <i class="field"></i>Fushë
       </span>
       <span>
-        <i class="city"></i>Qytet
+        <i class="city"></i>Vendndodhje
       </span>
     </div>
     <div class="ibmn-actions">
@@ -60,26 +44,26 @@ const cityCount = new Set(graphPeople.flatMap((p) => p.opportunities.map((o) => 
     </div>
   </div>
   <p class="ibmn-touch-help" id="ibmn-touch-help" hidden>
-    Aktivizo hartën për ta lëvizur dhe për të zgjedhur kontaktet.
+    Aktivizo grafikun për ta lëvizur dhe për të zgjedhur një pikë.
   </p>
   <div
     id="ibmn-graph"
     class="ibmn-graph"
-    data-people={JSON.stringify(graphPeople)}
-    data-entity-label={entityLabel.toLowerCase()}
+    data-people={JSON.stringify(people)}
     role="img"
-    aria-label={`Graf i lidhjeve mes ${entityLabel.toLowerCase()}eve, fushave dhe qyteteve`}
+    aria-label="Graf i lidhjeve mes kontakteve, referencave, fushave dhe vendndodhjeve"
     aria-describedby="ibmn-description"
   ></div>
   <p class="sr-only" id="ibmn-description">
-    {`Grafi lidh ${graphPeople.length} ${entityLabel.toLowerCase()}e me ${fieldCount} fusha dhe ${cityCount} qytete. `}
-    Të njëjtat të dhëna mund të filtrohen sipas fushës, vendndodhjes ose personit
-    me filtrat e katalogut të mundësive.
+    {`Grafi paraqet ${contactCount} kontakte dhe ${exampleCount} referenca fiktive të lidhura me ${fieldCount} fusha dhe ${cityCount} vendndodhje.`}
+    Përdorni filtrat e katalogut për të kërkuar sipas fushës ose vendndodhjes.
   </p>
   <p class="ibmn-note" id="ibmn-note" aria-live="polite">Zgjidh një pikë në hartë.</p>
 </section>
 
 <script>
+  import { whenNearViewport } from "../scripts/when-near-viewport";
+
   const container = document.querySelector<HTMLElement>("#ibmn-graph");
   const note = document.querySelector<HTMLElement>("#ibmn-note");
   const touchToggle = document.querySelector<HTMLButtonElement>("#ibmn-touch");
@@ -91,7 +75,6 @@ const cityCount = new Set(graphPeople.flatMap((p) => p.opportunities.map((o) => 
   const initGraph = async (container: HTMLElement) => {
     const { default: cytoscape } = await import("cytoscape");
     const people = JSON.parse(container.dataset.people || "[]");
-    const entityLabel = container.dataset.entityLabel || "kontakt";
     const elements: any[] = [];
     const nodes = new Map<string, any>();
     const edgeIds = new Set<string>();
@@ -131,6 +114,8 @@ const cityCount = new Set(graphPeople.flatMap((p) => p.opportunities.map((o) => 
         addNode(person, entry.name, "person", opportunity.id, {
           personId: entry.id,
           role: entry.role,
+          example: entry.example,
+          query: entry.example ? opportunity.title : entry.name,
         });
         opportunity.fields.forEach((name: string) => {
           addNode(`field:${name.toLowerCase()}`, name, "field", opportunity.id, {
@@ -168,6 +153,14 @@ const cityCount = new Set(graphPeople.flatMap((p) => p.opportunities.map((o) => 
             width: 18,
             height: 18,
             "background-color": "#744761",
+          },
+        },
+        {
+          selector: 'node[type="person"][?example]',
+          style: {
+            "border-style": "dashed",
+            "border-color": "#5d374d",
+            "background-color": "#f4edf1",
           },
         },
         {
@@ -252,8 +245,12 @@ const cityCount = new Set(graphPeople.flatMap((p) => p.opportunities.map((o) => 
         });
       });
       cy.elements().removeClass("faded focused");
-      if (note) note.textContent = defaultNote;
       const visibleNodes = cy.nodes().filter((node) => node.visible());
+      if (note) {
+        note.textContent = visibleNodes.length
+          ? defaultNote
+          : "Filtrat aktualë nuk përputhen me asnjë pikë të rrjetit.";
+      }
       if (visibleNodes.length) cy.fit(visibleNodes, 40);
     };
     // True while the graph itself is writing to the catalogue filters. The
@@ -294,7 +291,7 @@ const cityCount = new Set(graphPeople.flatMap((p) => p.opportunities.map((o) => 
         touchHelp.hidden = !touch;
         touchHelp.textContent = touchActive
           ? "Lëvize hartën me gisht dhe përdor dy gishta për zmadhim. Çaktivizoje për të lëvizur faqen."
-          : "Aktivizo hartën për ta lëvizur dhe për të zgjedhur kontaktet.";
+          : "Aktivizo grafikun për ta lëvizur dhe për të zgjedhur një pikë.";
       }
       container.dataset.interactive = String(!touch || touchActive);
     };
@@ -336,7 +333,7 @@ const cityCount = new Set(graphPeople.flatMap((p) => p.opportunities.map((o) => 
       node.addClass("focused");
       const type = node.data("type");
       if (type === "person") {
-        setCatalogueFilter({ query: node.data("label") });
+        setCatalogueFilter({ query: node.data("query") });
         say((target) =>
           target.append(
             strong(node.data("label")),
@@ -346,30 +343,22 @@ const cityCount = new Set(graphPeople.flatMap((p) => p.opportunities.map((o) => 
         );
       } else if (type === "field") {
         setCatalogueFilter({ field: node.data("field") });
-        const count = node.neighborhood('node[type="person"]').length;
+        const count = node.data("opportunityCount");
         say((target) =>
           target.append(
             strong(node.data("label")),
-            ` · ${count} ${entityLabel}${count === 1 ? "" : "e"} · `,
+            ` · ${count} mundësi · `,
             link("Shiko mundësitë ↓", "#mundesite"),
           ),
         );
       } else if (type === "city") {
         setCatalogueFilter({ city: node.data("label") });
-        const count = node.neighborhood('node[type="person"]').length;
+        const count = node.data("opportunityCount");
         say((target) =>
           target.append(
             strong(node.data("label")),
-            ` · ${count} ${entityLabel}${count === 1 ? "" : "e"} · `,
+            ` · ${count} mundësi · `,
             link("Shiko mundësitë ↓", "#mundesite"),
-          ),
-        );
-      } else {
-        const count = node.neighborhood('node[type="person"]').length;
-        say((target) =>
-          target.append(
-            strong(node.data("label")),
-            ` · ${count} ${entityLabel}${count === 1 ? "" : "e"} të lidhur`,
           ),
         );
       }
@@ -396,18 +385,14 @@ const cityCount = new Set(graphPeople.flatMap((p) => p.opportunities.map((o) => 
       }, 150);
     });
   };
-  // Load the library only when the section is about to scroll into view.
-  const whenNearViewport = (target: HTMLElement, start: () => void) => {
-    if (!("IntersectionObserver" in window)) return start();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        observer.disconnect();
-        start();
-      },
-      { rootMargin: "400px 0px" },
-    );
-    observer.observe(target);
-  };
-  if (container) whenNearViewport(container, () => void initGraph(container));
+  if (container) {
+    let started = false;
+    const start = () => {
+      if (started) return;
+      started = true;
+      void initGraph(container);
+    };
+    if (window.location.hash === "#rrjeti") start();
+    else whenNearViewport(container, start);
+  }
 </script>

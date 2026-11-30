@@ -1,11 +1,20 @@
 import { describe, expect, it } from "vitest";
 import opportunities, {
   compareOpportunities,
+  nextDeadline,
   safeLinkedinUrl,
   safeWebUrl,
   validDate,
 } from "../src/data/opportunities";
 import { cityName } from "../src/data/cities";
+
+describe("nextDeadline", () => {
+  it("switches to the second cut-off after the first day ends", () => {
+    expect(nextDeadline("2027-03-10", "2027-09-16", "2027-03-10")).toBe("2027-03-10");
+    expect(nextDeadline("2027-03-10", "2027-09-16", "2027-03-11")).toBe("2027-09-16");
+    expect(nextDeadline("2027-03-10", "", "2027-03-11")).toBe("2027-03-10");
+  });
+});
 
 describe("validDate", () => {
   it.each([
@@ -68,6 +77,12 @@ describe("cityName", () => {
 
   it("keeps unknown places as written", () => {
     expect(cityName("Europe, Online")).toBe("Europe");
+  });
+
+  it("distinguishes Cambridge in the UK from Cambridge in Massachusetts", () => {
+    expect(cityName("Cambridge, Mbretëri e Bashkuar")).toBe("Cambridge");
+    expect(cityName("Cambridge, MA, USA")).toBe("Cambridge (Massachusetts)");
+    expect(cityName("Cambridge (Massachusetts), SHBA")).toBe("Cambridge (Massachusetts)");
   });
 });
 

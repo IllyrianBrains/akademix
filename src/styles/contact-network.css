@@ -37,6 +37,10 @@
   border-radius: 3px;
   background: #b98545;
 }
+.ibmn-legend .example {
+  border: 2px dashed #5d374d;
+  background: #f4edf1;
+}
 .ibmn-legend .city {
   border-radius: 1px;
   background: #293f52;

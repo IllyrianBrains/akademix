@@ -187,6 +187,13 @@
 .opportunity-card[hidden] {
   display: none;
 }
+.opportunity-card__main,
+.opportunity-facts,
+.opportunity-card__action,
+.opportunity-dialog__panel > header > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .opportunity-pagination {
   display: flex;
   align-items: center;
@@ -332,15 +339,6 @@
   border: 1px solid color-mix(in srgb, var(--category-accent) 78%, #c8c4bc);
   border-radius: 10px;
   background: color-mix(in srgb, var(--category-accent) 25%, white);
-}
-.opportunity-contact__label {
-  display: block;
-  margin-bottom: 10px;
-  color: #77747a;
-  font-size: 8px;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
 }
 .opportunity-contact__person {
   display: flex;
@@ -554,8 +552,19 @@
   .filter-panel {
     padding: 17px;
   }
+  .filter-panel input,
+  .filter-panel select {
+    font-size: 16px;
+  }
   .filter-grid {
     grid-template-columns: 1fr;
+  }
+  .filter-footer {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .filter-footer button[type="reset"] {
+    min-height: 44px;
   }
   .opportunity-card {
     grid-template-columns: 1fr;
@@ -576,6 +585,12 @@
   .opportunity-facts div + div {
     margin-top: 0;
   }
+  .opportunity-facts dd {
+    font-size: 14px;
+  }
+  .opportunity-facts dd small {
+    font-size: 12px;
+  }
   .opportunity-card__action {
     grid-column: auto;
     align-items: stretch;
@@ -590,6 +605,29 @@
   }
   .card-links {
     justify-content: space-between;
+  }
+  .card-links a,
+  .card-links button,
+  .opportunity-dialog__panel > footer a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .opportunity-dialog__panel > header {
+    gap: 12px;
+  }
+  .opportunity-dialog__panel > header > button {
+    width: 44px;
+    height: 44px;
+  }
+  .opportunity-dialog__panel > footer a {
+    flex: 1 1 150px;
+  }
+  .dialog-section p:not(.detail-label) {
+    font-size: 14px;
   }
   .opportunity-pagination {
     align-items: stretch;

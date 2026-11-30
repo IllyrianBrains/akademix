@@ -1,8 +1,8 @@
-import demoCsv from "./opportunities.csv?raw";
+import curatedCsv from "./curated-opportunities.csv?raw";
 import { csvToObjects, missingColumns, splitList } from "./csv.js";
 
 // `npm run opportunities:sync` writes the Google Sheet export here (git-ignored).
-// Without it, the committed demo CSV is used.
+// The catalogue also works with only the curated listings.
 const generatedCsv = Object.values(
   import.meta.glob<string>("./opportunities.generated.csv", {
     query: "?raw",
@@ -10,13 +10,14 @@ const generatedCsv = Object.values(
     eager: true,
   }),
 )[0];
-const opportunitiesCsv = generatedCsv ?? demoCsv;
-
-const missing = missingColumns(opportunitiesCsv);
-if (missing.length) {
-  throw new Error(
-    `[opportunities] CSV is missing required column(s): ${missing.join(", ")}`,
-  );
+for (const csv of [curatedCsv, generatedCsv]) {
+  if (csv === undefined) continue;
+  const missing = missingColumns(csv);
+  if (missing.length) {
+    throw new Error(
+      `[opportunities] CSV is missing required column(s): ${missing.join(", ")}`,
+    );
+  }
 }
 
 export type Opportunity = {
@@ -25,9 +26,17 @@ export type Opportunity = {
   fields: string[];
   /** ISO date (YYYY-MM-DD), or "" when the row has no valid date. */
   date: string;
+  openingDate?: string;
+  additionalDeadline?: string;
+  callNote?: string;
   location: string;
   category: string;
   description: string;
+  fundingType?: string;
+  exampleReference?: string;
+  eligibility?: string;
+  benefits?: string;
+  application?: string;
   /** Official call / programme page (optional `url` column), validated http(s), or "". */
   url: string;
   person: {
@@ -38,7 +47,34 @@ export type Opportunity = {
   };
 };
 
+export const isFundingScheme = (opportunity: Pick<Opportunity, "category">) =>
+  opportunity.category.toLowerCase() === "funding scheme";
+
+/** Funding rows whose `funding_type` starts with "Bursë shtetërore". */
+export const isGovernmentScholarship = (opportunity: Pick<Opportunity, "category" | "fundingType">) =>
+  isFundingScheme(opportunity) &&
+  (opportunity.fundingType ?? "").toLowerCase().startsWith("bursë shtetërore");
+
 const warn = (message: string) => console.warn(`[opportunities] ${message}`);
+const buildDate = new Date().toISOString().slice(0, 10);
+
+export function formatOpportunityDate(value: string, month: "short" | "long" = "long") {
+  return new Intl.DateTimeFormat("sq-AL", {
+    day: "numeric",
+    month,
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${value}T12:00:00Z`));
+}
+
+export function deadlineText(opportunity: Opportunity, month: "short" | "long" = "long") {
+  if (opportunity.date) return formatOpportunityDate(opportunity.date, month);
+  return opportunity.callNote || (isFundingScheme(opportunity) ? "Sipas thirrjes" : "Pa afat");
+}
+
+export function nextDeadline(first: string, additional: string, today = buildDate) {
+  return additional > first && (!first || first < today) ? additional : first;
+}
 
 /** Returns the date if it is a real calendar date in YYYY-MM-DD form, else "". */
 export function validDate(value: string): string {
@@ -92,12 +128,34 @@ const toSlug = (value: string) =>
 const seenIds = new Set<string>();
 const opportunities: Opportunity[] = [];
 
-for (const row of csvToObjects(opportunitiesCsv)) {
+// Legacy examples can still be present in an existing Google Sheet.
+const demoTitles = new Map([
+  ["phd-earth", "PhD in Earth System Science"],
+  ["masters-data", "MSc in Data Science"],
+  ["internship-policy", "Research Internship in Public Policy"],
+  ["funding-mobility", "Early-Career Research Mobility Grant"],
+  ["conference-ai", "Responsible AI Research Conference"],
+  ["postdoc-ai", "Postdoctoral Researcher in Responsible AI"],
+  ["training-gis", "Applied GIS for Environmental Research"],
+  ["demo-01-1", "PhD in Machine Learning"],
+  ["demo-01-2", "Symposium on Machine Learning"],
+]);
+const sheetRows = generatedCsv
+  ? csvToObjects(generatedCsv).filter((row) => demoTitles.get(row.id) !== row.title)
+  : [];
+
+for (const row of [...sheetRows, ...csvToObjects(curatedCsv)]) {
   if (row.status !== "published") continue;
 
   const title = row.title ?? "";
   if (!title) {
     warn(`Skipping published row without a title (id "${row.id ?? ""}").`);
+    continue;
+  }
+
+  const location = row.location?.trim();
+  if (!location) {
+    warn(`Skipping published row without a location (id "${row.id ?? ""}").`);
     continue;
   }
 
@@ -107,8 +165,17 @@ for (const row of csvToObjects(opportunitiesCsv)) {
   if (id !== row.id) warn(`Id "${row.id ?? ""}" normalised to "${id}".`);
   seenIds.add(id);
 
-  const date = validDate(row.date ?? "");
-  if (row.date && !date) warn(`Invalid date "${row.date}" for "${id}"; shown without a date.`);
+  const firstDeadline = validDate(row.date ?? "");
+  const additionalDeadline = validDate(row.additional_deadline ?? "");
+  const openingDate = validDate(row.opening_date ?? "");
+  for (const [column, value] of [
+    ["date", firstDeadline],
+    ["additional_deadline", additionalDeadline],
+    ["opening_date", openingDate],
+  ]) {
+    if (row[column] && !value) warn(`Invalid ${column} "${row[column]}" for "${id}".`);
+  }
+  const date = nextDeadline(firstDeadline, additionalDeadline);
 
   const url = safeWebUrl(row.url ?? "");
   if (row.url && !url) warn(`Rejected invalid official URL for "${id}".`);
@@ -123,9 +190,17 @@ for (const row of csvToObjects(opportunitiesCsv)) {
     title,
     fields: splitList(row.fields),
     date,
-    location: row.location ?? "",
+    openingDate,
+    additionalDeadline: additionalDeadline > date ? additionalDeadline : "",
+    callNote: row.call_note,
+    location,
     category: row.category || "Tjetër",
     description: row.description ?? "",
+    fundingType: row.funding_type,
+    exampleReference: row.example_reference,
+    eligibility: row.eligibility,
+    benefits: row.benefits,
+    application: row.application,
     url,
     person: {
       name: row.person_name ?? "",

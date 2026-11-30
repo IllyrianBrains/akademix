@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { countryOf, opportunityStatistics } from "../src/data/opportunity-statistics";
+import { countryOf } from "../src/data/countries.js";
+import { opportunityStatistics } from "../src/data/opportunity-statistics";
 
 const item = (date: string, location: string, category: string, fields: string[], name = "") => ({
   date,
@@ -11,7 +12,9 @@ const item = (date: string, location: string, category: string, fields: string[]
 
 describe("countryOf", () => {
   it("takes the last part of the location", () => {
-    expect(countryOf("Vienna, Austria")).toBe("Austria");
+    expect(countryOf("Vienna, Austria")).toBe("Austri");
+    expect(countryOf("Cambridge, MA, USA")).toBe("SHBA");
+    expect(countryOf("United States")).toBe("SHBA");
     expect(countryOf("Europe, Online")).toBe("Online");
     expect(countryOf("Tirana")).toBe("Tirana");
     expect(countryOf("")).toBe("");
@@ -21,7 +24,7 @@ describe("countryOf", () => {
 describe("opportunityStatistics", () => {
   const items = [
     item("2027-01-10", "Berlin, Germany", "PhD application", ["Data Science", "Physics"], "A"),
-    item("2026-10-01", "Munich, Germany", "Conference", ["Data Science"], "A"),
+    item("2026-10-01", "Gjermani", "Conference", ["Data Science"], "A"),
     item("", "Europe, Online", "Funding deadline", ["Research"], "B"),
   ];
   const stats = opportunityStatistics(items, "2026-11-29");
@@ -38,7 +41,7 @@ describe("opportunityStatistics", () => {
 
   it("groups by country, field and deadline status", () => {
     expect(group("Sipas shtetit")).toEqual([
-      { label: "Germany", count: 2 },
+      { label: "Gjermani", count: 2 },
       { label: "Online", count: 1 },
     ]);
     expect(group("Fushat më të shpeshta")?.[0]).toEqual({ label: "Data Science", count: 2 });

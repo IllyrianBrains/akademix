@@ -39,7 +39,7 @@ describe("matchesOpportunity", () => {
     search: "phd in earth system science vienna, austria elira kola",
     category: "phd application",
     fields: "earth sciences|climate science",
-    location: "vienna, austria",
+    country: "austri",
     deadline: "2027-01-20",
   };
   const none = { query: "", category: "", field: "", location: "", deadline: "" };
@@ -62,6 +62,13 @@ describe("matchesOpportunity", () => {
     expect(matchesOpportunity(card, { ...none, deadline: "next30" }, today)).toBe(true);
     expect(matchesOpportunity(card, { ...none, deadline: "open" }, today)).toBe(true);
     expect(matchesOpportunity(card, { ...none, deadline: "passed" }, today)).toBe(false);
+  });
+
+  it("groups nationwide and city opportunities under the same country filter", () => {
+    const filters = { ...none, location: "austri" };
+    expect(matchesOpportunity(card, filters, today)).toBe(true);
+    expect(matchesOpportunity({ ...card, search: "austri" }, filters, today)).toBe(true);
+    expect(matchesOpportunity({ ...card, country: "gjermani" }, filters, today)).toBe(false);
   });
 
   it("excludes undated items from the 'upcoming' filter", () => {

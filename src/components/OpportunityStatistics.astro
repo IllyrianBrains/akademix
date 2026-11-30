@@ -24,18 +24,18 @@ const updated = new Intl.DateTimeFormat('sq-AL', { day: 'numeric', month: 'long'
   <small>Llogaritur më {updated}. Afatet krahasohen me këtë datë. Një mundësi mund të ketë disa fusha.</small>
 </section>
 <script>
-import {Chart,BarController,LineController,DoughnutController,BarElement,LineElement,PointElement,ArcElement,CategoryScale,LinearScale,Tooltip,Legend,Filler} from 'chart.js';
+import {Chart,BarController,DoughnutController,BarElement,ArcElement,CategoryScale,LinearScale,Tooltip,Legend} from 'chart.js';
 // Register only what the chart kinds below need (smaller than chart.js/auto).
-Chart.register(BarController,LineController,DoughnutController,BarElement,LineElement,PointElement,ArcElement,CategoryScale,LinearScale,Tooltip,Legend,Filler);
+Chart.register(BarController,DoughnutController,BarElement,ArcElement,CategoryScale,LinearScale,Tooltip,Legend);
 import type {ChartConfiguration} from 'chart.js';
 function renderCharts(){
   document.querySelectorAll<HTMLCanvasElement>('canvas[data-network-chart]').forEach(canvas=>{
     if(Chart.getChart(canvas)) return;
     const {kind,rows}=JSON.parse(canvas.dataset.networkChart || '{}') as {kind:string,rows:{label:string,count:number}[]};
-    const horizontal=kind==='horizontal', doughnut=kind==='doughnut', line=kind==='line';
+    const horizontal=kind==='horizontal', doughnut=kind==='doughnut';
     const config:ChartConfiguration={
-      type:doughnut?'doughnut':line?'line':'bar',
-      data:{labels:rows.map(r=>r.label),datasets:[{label:'Numri',data:rows.map(r=>r.count),backgroundColor:doughnut?rows.map((_,i)=>['#3556d8','#7389dc','#a2b1e6','#5269a8','#c4cdeb','#334675'][i%6]):line?'rgba(53,86,216,.10)':'#3556d8',borderColor:line?'#3556d8':doughnut?'#fff':'#3556d8',borderWidth:line?2:doughnut?2:0,borderRadius:doughnut||line?0:3,fill:line,tension:0.2,pointRadius:line?3:0}]},
+      type:doughnut?'doughnut':'bar',
+      data:{labels:rows.map(r=>r.label),datasets:[{label:'Numri',data:rows.map(r=>r.count),backgroundColor:doughnut?rows.map((_,i)=>['#3556d8','#7389dc','#a2b1e6','#5269a8','#c4cdeb','#334675'][i%6]):'#3556d8',borderColor:doughnut?'#fff':'#3556d8',borderWidth:doughnut?2:0,borderRadius:doughnut?0:3}]},
       options:{responsive:true,maintainAspectRatio:false,indexAxis:horizontal?'y':'x',plugins:{legend:{display:doughnut,position:'bottom'},tooltip:{enabled:true}},scales:doughnut?{}:horizontal?{x:{beginAtZero:true,ticks:{precision:0}},y:{grid:{display:false}}}:{x:{grid:{display:false}},y:{beginAtZero:true,ticks:{precision:0}}}}
     };
     canvas.hidden=false;

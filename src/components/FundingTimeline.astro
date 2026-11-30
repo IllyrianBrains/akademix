@@ -1,0 +1,173 @@
+---
+import { formatOpportunityDate, isFundingScheme, type Opportunity } from "../data/opportunities";
+
+interface Props {
+  opportunities: Opportunity[];
+}
+
+const { opportunities } = Astro.props;
+const today = new Date().toISOString().slice(0, 10);
+const grants = opportunities.filter((opportunity) =>
+  isFundingScheme(opportunity) && opportunity.date >= today,
+);
+const base = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
+const timestamp = (date: string) => Date.parse(`${date}T00:00:00Z`);
+const dates = grants.flatMap(({ openingDate, date, additionalDeadline }) =>
+  [openingDate, date, additionalDeadline].filter((value): value is string => Boolean(value)),
+).sort();
+const firstDate = new Date(timestamp(dates[0] ?? today));
+const lastDate = new Date(timestamp(dates.at(-1) ?? today));
+const start = Date.UTC(firstDate.getUTCFullYear(), firstDate.getUTCMonth(), 1);
+const end = Date.UTC(lastDate.getUTCFullYear(), lastDate.getUTCMonth() + 1, 1);
+const position = (time: number) => ((time - start) / (end - start)) * 100;
+const monthLabel = new Intl.DateTimeFormat("sq-AL", { month: "short", timeZone: "UTC" });
+const months = (lastDate.getUTCFullYear() - firstDate.getUTCFullYear()) * 12
+  + lastDate.getUTCMonth() - firstDate.getUTCMonth() + 1;
+const step = Math.ceil(months / 8);
+const ticks = Array.from({ length: Math.ceil(months / step) }, (_, index) => {
+  const time = Date.UTC(firstDate.getUTCFullYear(), firstDate.getUTCMonth() + index * step, 1);
+  const date = new Date(time);
+  return {
+    position: position(time),
+    label: date.getUTCMonth() === 0 ? String(date.getUTCFullYear()) : monthLabel.format(date),
+  };
+});
+---
+
+<section id="afatet" class="home-section funding-timeline" aria-labelledby="funding-timeline-title">
+  <div class="container">
+    <header class="home-section__heading">
+      <h2 id="funding-timeline-title">Afatet e financimit</h2>
+      <p>Thirrjet me afate të publikuara, sipas datës së dorëzimit.</p>
+    </header>
+    {grants.length ? (
+      <div class="timeline">
+        <ul class="timeline__legend" aria-label="Shenjat e grafikut">
+          <li><i class="timeline__dot timeline__dot--opening" aria-hidden="true"></i> Hapja</li>
+          <li><i class="timeline__dot" aria-hidden="true"></i> Afati</li>
+        </ul>
+        <div class="timeline__axis" aria-hidden="true">
+          {ticks.map((tick) => <span style={`--position:${tick.position}%`}>{tick.label}</span>)}
+        </div>
+        <ol class="timeline__list">
+          {grants.map((grant) => {
+            const opening = grant.openingDate;
+            const deadlines = [grant.date, grant.additionalDeadline].filter((value): value is string => Boolean(value));
+            const lastDeadline = deadlines[deadlines.length - 1];
+            return (
+              <li class="timeline__row">
+                <div class="timeline__listing">
+                  <a href={`${base}mundesi/${grant.id}/`}>{grant.title}</a>
+                  <div class="timeline__dates">
+                    {opening && <span>Hapja <time datetime={opening}>{formatOpportunityDate(opening, "short")}</time></span>}
+                    {deadlines.map((deadline, index) => (
+                      <span>{index === 0 ? "Afati" : "Afati i dytë"} <time datetime={deadline}>{formatOpportunityDate(deadline, "short")}</time></span>
+                    ))}
+                  </div>
+                  {grant.callNote && <p class="timeline__note">{grant.callNote}</p>}
+                </div>
+                <div class="timeline__plot" aria-hidden="true">
+                  {ticks.map((tick) => <i class="timeline__gridline" style={`--position:${tick.position}%`}></i>)}
+                  {opening && timestamp(opening) <= timestamp(lastDeadline) && (
+                    <span class="timeline__window" style={`--position:${position(timestamp(opening))}%;--length:${position(timestamp(lastDeadline)) - position(timestamp(opening))}%`}></span>
+                  )}
+                  {opening && (
+                    <i class="timeline__dot timeline__dot--opening" style={`--position:${position(timestamp(opening))}%`}></i>
+                  )}
+                  {deadlines.map((deadline) => (
+                    <i class="timeline__dot" style={`--position:${position(timestamp(deadline))}%`}></i>
+                  ))}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    ) : (
+      <p>Nuk ka afate të ardhshme të publikuara.</p>
+    )}
+  </div>
+</section>
+
+<style>
+  .funding-timeline { background: #f7f6f2; }
+  .timeline {
+    --label-width: clamp(15rem, 31%, 23rem);
+    --rule: #e8e1db;
+    --marker: #744761;
+    --plot-padding: 0.65rem;
+    padding: clamp(0.8rem, 2.2vw, 1.5rem);
+    border: 1px solid var(--rule);
+    border-radius: 1rem;
+    background: #fff;
+  }
+  .timeline__legend {
+    display: flex;
+    gap: 1.25rem;
+    margin: 0 0 0.8rem;
+    padding: 0;
+    list-style: none;
+    font-size: 0.82rem;
+  }
+  .timeline__legend li { display: flex; align-items: center; gap: 0.5rem; }
+  .timeline__axis {
+    position: relative;
+    height: 1.65rem;
+    margin: 0 var(--plot-padding) 0 calc(var(--label-width) + var(--plot-padding));
+    color: #55525a;
+    font-size: 0.73rem;
+  }
+  .timeline__axis span {
+    position: absolute;
+    inset-inline-start: var(--position);
+    white-space: nowrap;
+  }
+  .timeline__list { margin: 0; padding: 0; list-style: none; }
+  .timeline__row {
+    display: grid;
+    grid-template-columns: var(--label-width) minmax(0, 1fr);
+    border-top: 1px solid var(--rule);
+  }
+  .timeline__listing { padding: 0.65rem 0.85rem 0.65rem 0; }
+  .timeline__listing a { color: #5d374d; font-size: 0.9rem; font-weight: 700; }
+  .timeline__listing a:hover, .timeline__listing a:focus-visible { text-decoration: underline; }
+  .timeline__dates { display: flex; flex-wrap: wrap; gap: 0.1rem 0.7rem; }
+  .timeline__dates, .timeline__note { color: #55525a; font-size: 0.76rem; }
+  .timeline__dates time { white-space: nowrap; }
+  .timeline__note { margin: 0.2rem 0 0; }
+  .timeline__plot {
+    position: relative;
+    min-height: 1.65rem;
+    margin-inline: var(--plot-padding);
+  }
+  .timeline__gridline { position: absolute; inset: 0 auto 0 var(--position); border-left: 1px solid var(--rule); }
+  .timeline__window {
+    position: absolute;
+    top: calc(50% - 2px);
+    left: var(--position);
+    width: var(--length);
+    height: 4px;
+    background: #c9a9bb;
+  }
+  .timeline__dot {
+    display: block;
+    width: 0.65rem;
+    height: 0.65rem;
+    border: 2px solid var(--marker);
+    border-radius: 50%;
+    background: var(--marker);
+  }
+  .timeline__dot--opening { background: #fff; }
+  .timeline__plot .timeline__dot {
+    position: absolute;
+    top: 50%;
+    left: var(--position);
+    transform: translate(-50%, -50%);
+  }
+  @media (max-width: 660px) {
+    .timeline__axis { margin-inline: var(--plot-padding); }
+    .timeline__row { grid-template-columns: 1fr; }
+    .timeline__listing { padding: 0.5rem 0 0; }
+    .timeline__axis span:nth-child(even), .timeline__gridline:nth-child(even) { display: none; }
+  }
+</style>

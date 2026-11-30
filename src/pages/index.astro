@@ -3,55 +3,46 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import OpportunityMap from "../components/OpportunityMap.astro";
-import ContactNetwork from "../components/ContactNetwork.astro";
+import ContactNetwork, { type NetworkPerson } from "../components/ContactNetwork.astro";
 import OpportunityCatalogue from "../components/OpportunityCatalogue.astro";
-import opportunities from "../data/opportunities";
+import FundingTimeline from "../components/FundingTimeline.astro";
+import opportunities, { isFundingScheme } from "../data/opportunities";
 import { cityName } from "../data/cities";
 import "../styles/opportunities.css";
 import "../styles/profile-landing.css";
 import "../styles/landing.css";
 
 const base = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
-const peopleById = new Map();
-for (const opportunity of opportunities) {
-  const contact = opportunity.person;
-  if (contact.name) {
-    const personId = `${contact.name}|${contact.linkedinUrl}`;
-    const city = cityName(opportunity.location);
-    const person = peopleById.get(personId) ?? {
-      id: `${contact.name}|${contact.linkedinUrl}`,
-      name: contact.name,
-      initials: contact.name
-        .split(/\s+/)
-        .map((part) => part[0])
-        .join("")
-        .slice(0, 2),
-      role: contact.title,
-      location: opportunity.location,
-      city,
-      expertiseFields: opportunity.fields,
-      specialties: [],
-      fields: opportunity.fields,
-      languages: [],
-      bio: `Kontakt për ${opportunity.category.toLowerCase()}: ${opportunity.title}.`,
-      linkedin: contact.linkedinUrl,
-      available: true,
-      opportunityCount: 0,
-      fieldOpportunityCounts: {},
-      cityOpportunityCounts: {},
-      opportunities: [],
-    };
-    person.opportunityCount += 1;
-    for (const field of opportunity.fields) {
-      person.fieldOpportunityCounts[field] = (person.fieldOpportunityCounts[field] ?? 0) + 1;
-    }
-    person.cityOpportunityCounts[city] = (person.cityOpportunityCounts[city] ?? 0) + 1;
-    person.opportunities.push({ id: opportunity.id, fields: opportunity.fields, city });
-    person.expertiseFields = Object.keys(person.fieldOpportunityCounts);
-    peopleById.set(personId, person);
-  }
+const peopleById = new Map<string, NetworkPerson>();
+for (const { id, person: contact, fields, location } of opportunities) {
+  if (!contact.name) continue;
+  const personId = `${contact.name}|${contact.linkedinUrl}`;
+  const person = peopleById.get(personId) ?? {
+    id: personId,
+    name: contact.name,
+    role: contact.title,
+    opportunities: [],
+  };
+  person.opportunities.push({ id, fields, city: cityName(location) });
+  peopleById.set(personId, person);
 }
 const networkPeople = [...peopleById.values()];
+const exampleReferences = opportunities.flatMap<NetworkPerson>((opportunity) => {
+  if (!isFundingScheme(opportunity) || !opportunity.exampleReference) return [];
+  return [{
+    id: `example-${opportunity.id}`,
+    name: opportunity.exampleReference,
+    role: "Referencë shembull (person fiktiv)",
+    example: true,
+    opportunities: [{
+      id: opportunity.id,
+      title: opportunity.title,
+      fields: opportunity.fields,
+      city: cityName(opportunity.location),
+    }],
+  }];
+});
+const networkEntries = [...networkPeople, ...exampleReferences];
 const locationCount = new Set(opportunities.map((item) => item.location)).size;
 ---
 
@@ -130,26 +121,22 @@ const locationCount = new Set(opportunities.map((item) => item.location)).size;
 
     <OpportunityCatalogue />
 
-    {networkPeople.length > 0 && (
-      <section
-        class="home-section network-section"
-        aria-labelledby="network-map-title"
-      >
-        <div class="container">
-          <header class="home-section__heading network-section__heading">
-            <div>
-              <p class="eyebrow eyebrow--dark">Rrjeti Akademix</p>
-              <h2 id="network-map-title">Njerëzit pas mundësive.</h2>
-            </div>
-            <p>
-              Shiko lidhjet mes kontakteve, fushave dhe qyteteve ku kemi njohuri
-              nga afër.
-            </p>
-          </header>
-          <ContactNetwork people={networkPeople} entityLabel="Kontakt" />
-        </div>
-      </section>
-    )}
+    <FundingTimeline opportunities={opportunities} />
+
+    <section id="rrjeti" class="home-section network-section" aria-labelledby="network-map-title">
+      <div class="container">
+        <header class="home-section__heading network-section__heading">
+          <h2 id="network-map-title">Rrjeti Akademix</h2>
+          <p>
+            Shiko lidhjet mes kontakteve, fushave dhe vendndodhjeve.
+            {exampleReferences.length > 0 && " Referencat me mbiemrin Example janë shembuj fiktivë."}
+          </p>
+        </header>
+        {networkEntries.length > 0
+          ? <ContactNetwork people={networkEntries} />
+          : <p>Kontaktet dhe referencat do të shfaqen këtu sapo të shtohen në katalog.</p>}
+      </div>
+    </section>
 <section class="home-section network-value" aria-labelledby="network-title">
   <div class="container">
     <header class="network-value__heading">

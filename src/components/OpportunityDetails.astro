@@ -1,0 +1,54 @@
+---
+import { isFundingScheme, type Opportunity } from "../data/opportunities";
+
+interface Props {
+  opportunity: Opportunity;
+}
+
+const { opportunity } = Astro.props;
+const funding = isFundingScheme(opportunity);
+const details = [
+  { label: "Lloji i financimit", text: funding ? opportunity.fundingType : undefined },
+  { label: "Kush mund të aplikojë", text: opportunity.eligibility },
+  { label: funding ? "Çfarë mbulon financimi" : "Çfarë ofron", text: opportunity.benefits },
+  { label: "Si të aplikoni", text: opportunity.application },
+].filter(({ text }) => text);
+---
+
+{details.length > 0 && (
+  <dl class:list={[{ "funding-details": funding }]}>
+    {details.map(({ label, text }) => (
+      <div>
+        <dt>{label}</dt>
+        <dd>{text}</dd>
+      </div>
+    ))}
+  </dl>
+)}
+
+<style>
+  dl { display: grid; gap: 0.8rem; margin: 0 0 1rem; }
+  dt { font-weight: 700; }
+  dd { margin: 0.25rem 0 0; }
+
+  .funding-details {
+    gap: 0;
+    padding: 0 1rem;
+    border: 1px solid #e4e0d8;
+    border-radius: 0.65rem;
+  }
+
+  .funding-details > div {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 0.75rem 0;
+  }
+
+  .funding-details > div + div { border-top: 1px solid #e4e0d8; }
+  .funding-details dd { margin: 0; }
+
+  @media (max-width: 540px) {
+    .funding-details > div { grid-template-columns: 1fr; gap: 0.25rem; }
+  }
+</style>

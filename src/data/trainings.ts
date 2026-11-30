@@ -10,7 +10,8 @@ export type TrainingTopic =
   | "networking"
   | "presenting"
   | "ai"
-  | "research-skills";
+  | "research-skills"
+  | "research-innovation";
 
 export type TrainingFormat = "course" | "book" | "guide";
 
@@ -83,6 +84,13 @@ export const topics: {
     style: "collaboration",
     label: "Aftësi kërkimore dhe të mësuarit",
     intro: "Menaxhimi i të dhënave, rishikimi i literaturës dhe të mësuarit efektiv.",
+  },
+  {
+    id: "research-innovation",
+    short: "Inovacion nga kërkimi",
+    style: "collaboration",
+    label: "Nga kërkimi te zbatimi",
+    intro: "Si të deklarosh një shpikje, të testosh kërkesën dhe të vlerësosh licencimin ose krijimin e një kompanie nga kërkimi universitar.",
   },
 ];
 
@@ -471,6 +479,51 @@ const trainings: Training[] = [
     ],
     url: "https://www.coursera.org/learn/learning-how-to-learn",
     effort: "≈ 2 javë",
+  },
+  {
+    id: "mit-technology-transfer",
+    title: "Technology Transfer Overview",
+    provider: "MIT Technology Licensing Office",
+    topic: "research-innovation",
+    format: "guide",
+    cost: "free",
+    description: "Si vlerësohet një shpikje universitare, nga deklarimi deri te mbrojtja dhe licencimi.",
+    walkthrough: [
+      "Përshkruaj shpikjen, kontributet dhe burimet e financimit.",
+      "Te zyra e transferimit të teknologjisë, pyet si ndikon publikimi në mundësitë për mbrojtje.",
+      "Shqyrto nëse licencimi mund ta ndihmojë teknologjinë të përdoret më gjerësisht.",
+    ],
+    url: "https://tlo.mit.edu/understand-ip/technology-transfer-overview",
+  },
+  {
+    id: "umd-icorps-customer-discovery",
+    title: "I-Corps · Customer Discovery",
+    provider: "University of Maryland",
+    topic: "research-innovation",
+    format: "guide",
+    cost: "free",
+    description: "Materiale praktike për të kuptuar se kush mund ta përdorë një rezultat kërkimor dhe çfarë problemi do t’i zgjidhte.",
+    walkthrough: [
+      "Përcakto përdoruesit e mundshëm dhe shkruaj çfarë supozon për nevojat e tyre.",
+      "Përgatit pyetje të hapura për mënyrën si e zgjidhin problemin sot.",
+      "Krahaso përgjigjet dhe vendos çfarë duhet testuar më tej.",
+    ],
+    url: "https://icorps.umd.edu/umd-i-corps-resources",
+  },
+  {
+    id: "oxford-starting-a-spinout",
+    title: "Starting a Spinout Company",
+    provider: "Oxford University Innovation",
+    topic: "research-innovation",
+    format: "guide",
+    cost: "free",
+    description: "Udhëzues për krijimin e një kompanie nga kërkimi universitar, me shembuj nga Oksfordi.",
+    walkthrough: [
+      "Vlerëso nëse rezultati mund të zhvillohet nga një partner ekzistues ose nga një kompani e re.",
+      "Qartëso të drejtat mbi teknologjinë dhe rolet e ekipit themelues.",
+      "Shqyrto kushtet e licencimit dhe çfarë kërkojnë investitorët.",
+    ],
+    url: "https://innovation.ox.ac.uk/sites/default/files/2026-05/Starting-a-spinout-company-Dec-2025.pdf",
   },
 ];
 

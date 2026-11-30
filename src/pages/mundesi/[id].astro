@@ -3,7 +3,9 @@ import type { GetStaticPaths } from "astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Header from "../../components/Header.astro";
 import Footer from "../../components/Footer.astro";
-import opportunities, { type Opportunity } from "../../data/opportunities";
+import FundingReference from "../../components/FundingReference.astro";
+import OpportunityDetails from "../../components/OpportunityDetails.astro";
+import opportunities, { deadlineText, formatOpportunityDate, isFundingScheme, type Opportunity } from "../../data/opportunities";
 
 export const getStaticPaths = (() =>
   opportunities.map((opportunity) => ({
@@ -12,15 +14,9 @@ export const getStaticPaths = (() =>
   }))) satisfies GetStaticPaths;
 
 const { opportunity } = Astro.props as { opportunity: Opportunity };
+const fundingScheme = isFundingScheme(opportunity);
 const base = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/`;
-const formattedDate = opportunity.date
-  ? new Intl.DateTimeFormat("sq-AL", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      timeZone: "UTC",
-    }).format(new Date(`${opportunity.date}T12:00:00Z`))
-  : "Pa afat";
+const formattedDate = deadlineText(opportunity);
 const summary =
   opportunity.description.length > 160
     ? `${opportunity.description.slice(0, 157).trimEnd()}…`
@@ -41,6 +37,12 @@ const summary =
         <p class="opportunity-page__category">{opportunity.category}</p>
         <h1>{opportunity.title}</h1>
         <dl class="opportunity-page__facts">
+          {opportunity.openingDate && (
+            <div>
+              <dt>Hapja</dt>
+              <dd><time datetime={opportunity.openingDate}>{formatOpportunityDate(opportunity.openingDate)}</time></dd>
+            </div>
+          )}
           <div>
             <dt>Afati</dt>
             <dd>
@@ -56,9 +58,15 @@ const summary =
               ></span>
             </dd>
           </div>
+          {opportunity.additionalDeadline && (
+            <div>
+              <dt>Afati i dytë</dt>
+              <dd><time datetime={opportunity.additionalDeadline}>{formatOpportunityDate(opportunity.additionalDeadline)}</time></dd>
+            </div>
+          )}
           <div>
             <dt>Vendndodhja</dt>
-            <dd>{opportunity.location || "—"}</dd>
+            <dd>{opportunity.location}</dd>
           </div>
           {opportunity.fields.length > 0 && (
             <div>
@@ -68,9 +76,11 @@ const summary =
           )}
         </dl>
 
+        {opportunity.date && opportunity.callNote && <p>{opportunity.callNote}</p>}
         {opportunity.description && (
           <p class="opportunity-page__description">{opportunity.description}</p>
         )}
+        <OpportunityDetails opportunity={opportunity} />
 
         <div class="opportunity-page__actions">
           {opportunity.url && (
@@ -80,7 +90,7 @@ const summary =
               target="_blank"
               rel="noopener noreferrer"
             >
-              Thirrja zyrtare <span aria-hidden="true">↗</span>
+              {fundingScheme ? "Programi zyrtar" : "Thirrja zyrtare"} <span aria-hidden="true">↗</span>
             </a>
           )}
           {opportunity.date && (
@@ -89,6 +99,8 @@ const summary =
             </a>
           )}
         </div>
+
+        {fundingScheme && <FundingReference title={opportunity.title} example={opportunity.exampleReference} />}
 
         {opportunity.person.name && (
           <section class="opportunity-page__contact" aria-labelledby="contact-title">
@@ -131,6 +143,7 @@ const summary =
   }
   .opportunity-page article {
     max-width: 760px;
+    overflow-wrap: anywhere;
   }
   .opportunity-page__back {
     display: inline-block;
@@ -155,7 +168,7 @@ const summary =
   }
   .opportunity-page__facts {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
     gap: 16px;
     margin: 0 0 28px;
     padding: 20px 0;
@@ -231,5 +244,26 @@ const summary =
   .opportunity-page__contact a {
     color: var(--accent);
     font-weight: 700;
+  }
+
+  @media (max-width: 540px) {
+    .opportunity-page {
+      padding-block: 28px 56px;
+    }
+    .opportunity-page__back {
+      margin-bottom: 24px;
+    }
+    .opportunity-page__facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .opportunity-page__actions a {
+      display: inline-flex;
+      flex: 1 1 150px;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      text-align: center;
+    }
   }
 </style>

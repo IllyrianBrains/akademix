@@ -1,4 +1,4 @@
-import { writeFile, mkdir } from 'node:fs/promises';
+import { writeFile, mkdir, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname } from 'node:path';
 import { missingColumns } from '../src/data/csv.js';
@@ -8,7 +8,7 @@ const CSV_URL = process.env.OPPORTUNITIES_CSV;
 // fails, instead of stopping the dev server. Builds stay strict.
 const OPTIONAL = process.argv.includes('--optional');
 
-// Git-ignored; src/data/opportunities.ts prefers it over the committed demo CSV.
+// Git-ignored; the catalogue combines this export with its curated listings.
 const DATA_PATH = fileURLToPath(
   new URL('../src/data/opportunities.generated.csv', import.meta.url),
 );
@@ -48,8 +48,9 @@ function getCsvUrl(value) {
 
 async function main() {
   if (!CSV_URL) {
+    await rm(DATA_PATH, { force: true });
     console.warn(
-      'OPPORTUNITIES_CSV not set — using the demo opportunities.csv.'
+      'OPPORTUNITIES_CSV not set — using the curated catalogue.'
     );
     return;
   }

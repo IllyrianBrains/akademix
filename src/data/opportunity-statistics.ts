@@ -1,4 +1,5 @@
 import type { Opportunity } from "./opportunities";
+import { countryOf } from "./countries.js";
 
 export type StatRow = { label: string; count: number };
 export type StatGroup = {
@@ -8,12 +9,6 @@ export type StatGroup = {
 };
 
 type StatInput = Pick<Opportunity, "date" | "location" | "category" | "fields" | "person">;
-
-/** Country is the last comma-separated part of the location ("Vienna, Austria" → "Austria"). */
-export function countryOf(location: string): string {
-  const parts = location.split(",").map((part) => part.trim()).filter(Boolean);
-  return parts.at(-1) ?? "";
-}
 
 const countBy = (values: string[]): StatRow[] => {
   const counts = new Map<string, number>();
@@ -51,7 +46,7 @@ export function opportunityStatistics(
     ["Me afat të hapur", open],
     ["Kategori", categories.length],
     ["Fusha akademike", fields.length],
-    ["Shtete", countries.filter((row) => row.label !== "Online").length],
+    ["Shtete", countries.filter((row) => !["Online", "Evropë"].includes(row.label)).length],
     ["Persona kontakti", contacts.size],
   ];
 

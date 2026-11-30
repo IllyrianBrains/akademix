@@ -1,0 +1,219 @@
+---
+import { careerCountries, type CareerCountry } from '../data/career-paths';
+
+const left = 12;
+const stageWidth = 250;
+const labelWidth = 190;
+const nodeWidth = 8;
+const flowHeight = 170;
+const minGap = 10;
+const labelHeight = 36;
+const top = 56;
+const formatShare = new Intl.NumberFormat('sq', { maximumFractionDigits: 1 });
+const percent = (value: number) => `${formatShare.format(value)}%`;
+const kinds = [
+  { id: 'academic', label: 'Akademi dhe kërkim' },
+  { id: 'private', label: 'Privat / industri' },
+  { id: 'public', label: 'Publik / arsim' },
+  { id: 'other', label: 'Të tjera ose të pandara' },
+];
+
+// The continuing branch stays on top; branches that end early sit below every
+// later stage, so no flow crosses their labels.
+function layout({ stages }: CareerCountry) {
+  let total = 100;
+  let height = flowHeight;
+  let bottom = top;
+  const placed = stages.map((stage, index) => {
+    const x = left + index * stageWidth;
+    const incoming = (flowHeight * total) / 100;
+    const stageTotal = total;
+    const sum = stage.branches.reduce((acc, { share }) => acc + share, 0);
+    const ordered = [...stage.branches].sort((a, b) => Number(Boolean(b.continues)) - Number(Boolean(a.continues)));
+    let sourceY = top;
+    const edges = ordered.map((branch) => {
+      const thickness = (incoming * branch.share) / sum;
+      const from = sourceY;
+      sourceY += thickness;
+      const ofTotal = (stageTotal * branch.share) / 100;
+      if (branch.continues) total = ofTotal;
+      return { ...branch, thickness, from, to: top, ofTotal };
+    });
+    return { ...stage, x, incoming, edges };
+  });
+  for (const { edges } of [...placed].reverse()) {
+    for (const edge of edges) {
+      if (edge.continues) continue;
+      const slot = Math.max(edge.thickness, labelHeight);
+      edge.to = bottom + (slot - edge.thickness) / 2;
+      bottom += slot + minGap;
+    }
+  }
+  height = Math.max(bottom, top + flowHeight) + 8;
+  return { placed, width: left + stages.length * stageWidth + labelWidth + 20, height };
+}
+const charts = careerCountries.map((country) => ({ ...country, ...layout(country) }));
+---
+
+<section class="career" id="rruget-akademike" aria-labelledby="career-title">
+  <div class="container">
+    <h2 id="career-title">Karriera pas doktoraturës</h2>
+    <p class="career-intro">Ku punojnë doktorët sipas vendit. Koha e matjes dhe grupi ndryshojnë, prandaj vendet nuk krahasohen drejtpërdrejt.</p>
+    <div class="career-tabs" data-career-tabs aria-label="Vendi" hidden>
+      {charts.map(({ id, name }) => (
+        <button type="button" id={`career-tab-${id}`} aria-controls={`career-panel-${id}`}>{name}</button>
+      ))}
+    </div>
+
+    {charts.map(({ id, name, scope, placed, width, height }) => (
+      <div class="career-panel" id={`career-panel-${id}`}>
+        <h3 class="career-country">{name}</h3>
+        <figure class="career-card" aria-label={`Karriera pas doktoraturës · ${name}`}>
+          <p class="career-scope">{scope}</p>
+          <ul class="career-legend">
+            {kinds.filter((kind) => placed.some(({ edges }) => edges.some((edge) => edge.kind === kind.id && !edge.continues))).map((kind) => (
+              <li><span class={`swatch kind-${kind.id}`} />{kind.label}</li>
+            ))}
+          </ul>
+          <div class="career-scroll" tabindex="0" role="group" aria-label={`Diagrami · ${name}`}>
+            <svg class="career-flow" width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Rrjedha e karrierës · ${name}. Vlerat janë në tabelën më poshtë.`}>
+              {placed.map(({ start, x, incoming, edges }) => {
+                const startX = x + nodeWidth;
+                const endX = x + stageWidth;
+                const middle = (startX + endX) / 2;
+                return (
+                  <g>
+                    {edges.map(({ label, share, kind, continues, thickness, from, to, ofTotal }) => (
+                      <g class={`branch kind-${continues ? 'continues' : kind}`}>
+                        <title>{`${percent(share)} ${label}${placed.length > 1 ? ` · ${percent(ofTotal)} e grupit fillestar` : ''}`}</title>
+                        <path d={`M${startX} ${from} C${middle} ${from} ${middle} ${to} ${endX} ${to} V${to + thickness} C${middle} ${to + thickness} ${middle} ${from + thickness} ${startX} ${from + thickness} Z`} />
+                        {!continues && (
+                          <Fragment>
+                            <rect x={endX} y={to} width={nodeWidth} height={thickness} />
+                            <foreignObject x={endX + nodeWidth + 7} y={to + thickness / 2 - 24} width={labelWidth} height="48">
+                              <div class="career-branch-label"><span><strong>{percent(share)}</strong> {label}</span></div>
+                            </foreignObject>
+                          </Fragment>
+                        )}
+                        {continues && <text x={endX - 8} y={to + 20} text-anchor="end">{percent(share)}</text>}
+                      </g>
+                    ))}
+                    <rect class="career-node" x={x} y={top} width={nodeWidth} height={incoming} />
+                    <foreignObject x={x} y={top - 46} width="200" height="40">
+                      <div class="career-stage-label">{start}</div>
+                    </foreignObject>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+          <figcaption>
+            <details class="career-notes">
+              <summary>Tabela dhe burimet</summary>
+              {placed.map(({ start, note, source, url, edges }, index) => (
+                <div class="career-source-block">
+                  <table>
+                    <caption>{start}</caption>
+                    <thead><tr><th scope="col">Drejtimi</th><th scope="col">E fazës</th>{index > 0 && <th scope="col">E grupit fillestar</th>}</tr></thead>
+                    <tbody>
+                      {edges.map(({ label, share, ofTotal }) => (
+                        <tr><th scope="row">{label}</th><td>{percent(share)}</td>{index > 0 && <td>{percent(ofTotal)}</td>}</tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p>{note} <a class="career-source" href={url}>{source} ↗</a></p>
+                </div>
+              ))}
+            </details>
+          </figcaption>
+        </figure>
+      </div>
+    ))}
+  </div>
+</section>
+
+<script>
+  for (const tabList of document.querySelectorAll('[data-career-tabs]')) {
+    const tabs = Array.from(tabList.querySelectorAll('button'));
+
+    function selectTab(index: number, focus = false) {
+      tabs.forEach((tab, position) => {
+        const selected = index === position;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        const panel = document.getElementById(tab.getAttribute('aria-controls') ?? '');
+        if (panel) panel.hidden = !selected;
+        if (selected && focus) tab.focus();
+      });
+    }
+
+    tabList.setAttribute('role', 'tablist');
+    tabs.forEach((tab, index) => {
+      tab.setAttribute('role', 'tab');
+      const panel = document.getElementById(tab.getAttribute('aria-controls') ?? '');
+      if (panel) {
+        panel.setAttribute('role', 'tabpanel');
+        panel.setAttribute('aria-labelledby', tab.id);
+        panel.tabIndex = 0;
+      }
+      tab.addEventListener('click', () => selectTab(index));
+      tab.addEventListener('keydown', (event) => {
+        const destinations: Record<string, number> = {
+          ArrowLeft: (index + tabs.length - 1) % tabs.length,
+          ArrowRight: (index + 1) % tabs.length,
+          Home: 0,
+          End: tabs.length - 1,
+        };
+        const destination = destinations[event.key];
+        if (typeof destination !== 'number') return;
+        event.preventDefault();
+        selectTab(destination, true);
+      });
+    });
+    selectTab(0);
+    tabList.removeAttribute('hidden');
+  }
+</script>
+
+<style>
+  .career { padding-block: clamp(2.5rem, 6vw, 5rem); background: #f1f0fa; color: #252b3e; scroll-margin-top: 5rem; }
+  .career h2, .career h3, .career p, .career figure { margin: 0; }
+  .career h2 { font-size: clamp(1.8rem, 4vw, 3rem); line-height: 1.08; }
+  .career-tabs:not([hidden]) { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-block: 0.8rem; }
+  .career-tabs button { border: 1px solid #bdb6df; border-radius: 0.55rem; padding: 0.55rem 0.8rem; background: white; color: #49359a; font: inherit; cursor: pointer; }
+  .career-tabs button[aria-selected="true"] { background: #49359a; border-color: #49359a; color: white; }
+  .career-panel + .career-panel { margin-top: 1rem; }
+  .career-panel[role="tabpanel"] { margin-top: 0; }
+  .career-panel[role="tabpanel"] .career-country { display: none; }
+  .career .career-country { margin-bottom: 0.45rem; font-size: 1.15rem; }
+  .career-card { background: white; border: 1px solid #dddbea; border-radius: 1rem; padding: clamp(0.8rem, 2vw, 1.3rem); }
+  .career-scroll { overflow-x: auto; padding: 0.25rem 0 0.5rem; }
+  .career-flow { display: block; max-width: none; }
+  .career .career-intro { max-width: 60ch; margin-top: 0.6rem; }
+  .career-scope { font-size: 0.92rem; font-weight: 600; }
+  .career-legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin: 0.5rem 0; padding: 0; list-style: none; font-size: 0.82rem; }
+  .career-legend li { display: flex; align-items: center; gap: 0.4rem; }
+  .swatch { width: 0.75rem; height: 0.75rem; border-radius: 2px; background: currentColor; }
+  .kind-academic { fill: #6251bf; color: #6251bf; }
+  .kind-private { fill: #c46a1b; color: #c46a1b; }
+  .kind-public { fill: #0f8a7a; color: #0f8a7a; }
+  .kind-other { fill: #858a99; color: #858a99; }
+  .kind-continues { fill: #a9adba; }
+  .career-node { fill: #252b3e; }
+  .branch path { opacity: 0.5; transition: opacity 0.15s; }
+  .branch:hover path { opacity: 0.8; }
+  .career-flow text { fill: #252b3e; font-size: 0.88rem; font-weight: 700; }
+  .career-stage-label, .career-branch-label { display: flex; height: 100%; color: #252b3e; font-size: 0.84rem; line-height: 1.2; }
+  .career-stage-label { align-items: flex-end; font-weight: 700; }
+  .career-branch-label { align-items: center; }
+  .career-notes { margin: 0.8rem 0 0; padding: 0.65rem 0 0; border-top: 1px solid #dddbea; font-size: 0.85rem; }
+  .career-notes summary { cursor: pointer; }
+  .career-notes p { max-width: 75ch; margin-top: 0.4rem; }
+  .career-source-block { margin-top: 0.9rem; }
+  .career-notes table { border-collapse: collapse; }
+  .career-notes caption { text-align: left; font-weight: 700; }
+  .career-notes th, .career-notes td { padding: 0.25rem 1rem 0.25rem 0; border-bottom: 1px solid #dddbea; text-align: left; font-weight: 400; }
+  .career-notes td { font-variant-numeric: tabular-nums; }
+  .career-notes thead th { font-weight: 600; }
+  .career-source { color: #49359a; font-size: 0.8rem; text-decoration: underline; align-self: flex-start; }
+</style>

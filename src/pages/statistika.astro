@@ -3,21 +3,23 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import OpportunityStatistics from '../components/OpportunityStatistics.astro';
+import CareerSankey from '../components/CareerSankey.astro';
 import '../styles/profile-landing.css';
 import '../styles/landing.css';
 ---
-<BaseLayout title="Statistika · Akademix" description="Statistikat e mundësive akademike në katalogun e Akademix.">
+<BaseLayout title="Statistika · Akademix" description="Statistikat e mundësive në Akademix dhe të karrierës akademike sipas vendit.">
   <Header />
   <main class="page akademix-home">
     <section class="section section--coal hero">
       <div class="container">
         <h1>Statistika.</h1>
-        <p class="hero__lead">Sa mundësi ka, në cilat fusha e shtete, dhe kur mbyllen afatet.</p>
+        <p class="hero__lead">Mundësitë sipas fushës, shtetit dhe afatit, si dhe rrugët e karrierës akademike.</p>
       </div>
     </section>
     <section class="section section--white">
       <OpportunityStatistics />
     </section>
+    <CareerSankey />
   </main>
   <Footer />
 </BaseLayout>

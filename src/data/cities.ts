@@ -10,6 +10,8 @@ export interface CityCoordinates {
 
 export const cityCoordinates: CityCoordinates[] = [
   { city: 'Berlin', country: 'Gjermani', lat: 52.52, lng: 13.405 },
+  { city: 'Bern', country: 'Zvicër', lat: 46.9481, lng: 7.4474 },
+  { city: 'Budapest', country: 'Hungari', lat: 47.49835, lng: 19.04045 },
   { city: 'Düsseldorf', country: 'Gjermani', lat: 51.2277, lng: 6.7735 },
   { city: 'Frankfurt', country: 'Gjermani', lat: 50.1109, lng: 8.6821 },
   { city: 'Köln / Cologne', country: 'Gjermani', lat: 50.9375, lng: 6.9603 },
@@ -17,6 +19,7 @@ export const cityCoordinates: CityCoordinates[] = [
   { city: 'Munich', country: 'Gjermani', lat: 48.1351, lng: 11.582 },
   { city: 'Nürnberg', country: 'Gjermani', lat: 49.4521, lng: 11.0767 },
   { city: 'Vienna', country: 'Austri', lat: 48.2082, lng: 16.3738 },
+  { city: 'Meyrin', country: 'Zvicër', lat: 46.234, lng: 6.08 },
   { city: 'Zurich', country: 'Zvicër', lat: 47.3769, lng: 8.5417 },
   { city: 'Copenhagen', country: 'Danimarkë', lat: 55.6761, lng: 12.5683 },
   { city: 'Helsinki', country: 'Finlandë', lat: 60.1699, lng: 24.9384 },
@@ -28,9 +31,12 @@ export const cityCoordinates: CityCoordinates[] = [
   { city: 'Amsterdam', country: 'Holandë', lat: 52.3676, lng: 4.9041 },
   { city: 'Brussels', country: 'Belgjikë', lat: 50.8503, lng: 4.3517 },
   { city: 'Dublin', country: 'Irlandë', lat: 53.3498, lng: -6.2603 },
+  { city: 'Cambridge', country: 'Mbretëri e Bashkuar', lat: 52.2053, lng: 0.1218 },
+  { city: 'Edinburgh', country: 'Mbretëri e Bashkuar', lat: 55.9533, lng: -3.1883 },
+  { city: 'Oxford', country: 'Mbretëri e Bashkuar', lat: 51.752, lng: -1.2577 },
   {
     city: 'London',
-    country: 'Mbretëria e Bashkuar',
+    country: 'Mbretëri e Bashkuar',
     lat: 51.5072,
     lng: -0.1276,
   },
@@ -38,14 +44,14 @@ export const cityCoordinates: CityCoordinates[] = [
   { city: 'Madrid', country: 'Spanjë', lat: 40.4168, lng: -3.7038 },
   {
     city: 'Manchester',
-    country: 'Mbretëria e Bashkuar',
+    country: 'Mbretëri e Bashkuar',
     lat: 53.4808,
     lng: -2.2426,
   },
   { city: 'Paris', country: 'Francë', lat: 48.8566, lng: 2.3522 },
   {
     city: 'South England (Cheltenham)',
-    country: 'Mbretëria e Bashkuar',
+    country: 'Mbretëri e Bashkuar',
     lat: 51.8994,
     lng: -2.0783,
   },
@@ -54,10 +60,16 @@ export const cityCoordinates: CityCoordinates[] = [
   { city: 'Malta', country: 'Maltë', lat: 35.8989, lng: 14.5146 },
   { city: 'Milano', country: 'Itali', lat: 45.4642, lng: 9.19 },
   { city: 'Parma', country: 'Itali', lat: 44.8015, lng: 10.3279 },
+  { city: 'Padua', country: 'Itali', lat: 45.4064, lng: 11.8768 },
   { city: 'Roma', country: 'Itali', lat: 41.9028, lng: 12.4964 },
+  { city: 'Prishtina', country: 'Kosovë', lat: 42.6629, lng: 21.1655 },
   { city: 'Tirana', country: 'Shqipëri', lat: 41.3275, lng: 19.8187 },
   { city: 'Trento', country: 'Itali', lat: 46.0748, lng: 11.1217 },
   { city: 'Boston', country: 'SHBA', lat: 42.3601, lng: -71.0589 },
+  { city: 'Cambridge (Massachusetts)', country: 'SHBA', lat: 42.3736, lng: -71.1097 },
+  { city: 'Berkeley', country: 'SHBA', lat: 37.8716, lng: -122.2727 },
+  { city: 'Princeton', country: 'SHBA', lat: 40.3573, lng: -74.6672 },
+  { city: 'Stanford', country: 'SHBA', lat: 37.4275, lng: -122.1697 },
   { city: 'Chicago', country: 'SHBA', lat: 41.8781, lng: -87.6298 },
   { city: 'Miami', country: 'SHBA', lat: 25.7617, lng: -80.1918 },
   { city: 'Minnesota', country: 'SHBA', lat: 46.7296, lng: -94.6859 },
@@ -80,11 +92,13 @@ export const cityCoordinates: CityCoordinates[] = [
   { city: 'New Jersey', country: 'SHBA', lat: 40.0583, lng: -74.4057 },
   { city: 'Shkup', country: 'Maqedonia e Veriut', lat: 41.9973, lng: 21.428 },
   { city: 'Toronto', country: 'Kanada', lat: 43.6532, lng: -79.3832 },
+  { city: 'Montréal', country: 'Kanada', lat: 45.5019, lng: -73.5674 },
   { city: 'Stuttgart', country: 'Gjermani', lat: 48.7758, lng: 9.1829 },
 ];
 
 const cityAliases: Record<string, string> = {
   florence: 'firenze',
+  padova: 'padua',
   genoa: 'genova',
   milan: 'milano',
   rome: 'roma',
@@ -95,7 +109,11 @@ const cityAliases: Record<string, string> = {
   koeln: 'koln',
   'city of london': 'london',
   'greater london': 'london',
+  'cambridge, massachusetts': 'cambridge (massachusetts)',
+  'cambridge, ma': 'cambridge (massachusetts)',
   tirane: 'tirana',
+  prishtine: 'prishtina',
+  pristina: 'prishtina',
   skopje: 'shkup',
   cracow: 'krakow',
   praha: 'prague',
@@ -110,7 +128,9 @@ const normalize = (value: string) =>
 const cityByKey = new Map<string, CityCoordinates>();
 for (const entry of cityCoordinates) {
   for (const part of entry.city.split('/')) {
-    cityByKey.set(normalize(part.replace(/\(.*\)/, '')), entry);
+    cityByKey.set(normalize(part), entry);
+    const shortName = normalize(part.replace(/\(.*\)/, ''));
+    if (!cityByKey.has(shortName)) cityByKey.set(shortName, entry);
   }
 }
 
@@ -126,6 +146,10 @@ export function findCity(name?: string): CityCoordinates | undefined {
  * city never appears under two names. Unknown cities keep their original text.
  */
 export function cityName(location: string): string {
-  const raw = location.split(',')[0]?.trim() ?? '';
+  const [raw = '', qualifier] = location.split(',').map((part) => part.trim());
+  if (qualifier) {
+    const qualifiedCity = findCity(`${raw}, ${qualifier}`);
+    if (qualifiedCity) return qualifiedCity.city;
+  }
   return findCity(raw)?.city ?? raw;
 }

@@ -1,3 +1,6 @@
+import { canonicalCountry } from "../data/countries.js";
+import { groupForField } from "../data/field-groups.js";
+
 export const normalize = (value = "") =>
   value
     .normalize("NFD")
@@ -44,7 +47,7 @@ export function matchesOpportunity(data, filters, today = new Date()) {
     (!filters.category || data.category === filters.category) &&
     (!filters.field ||
       (data.fields || "").split("|").includes(filters.field)) &&
-    (!filters.location || data.location === filters.location) &&
+    (!filters.location || data.country === filters.location) &&
     (!filters.city || normalize(data.city) === normalize(filters.city)) &&
     (!filters.deadline ||
       (filters.deadline === "open"
@@ -117,9 +120,11 @@ export function initOpportunityBrowser() {
   /** Applies a filter object to the controls; missing keys are cleared. */
   const applyFilters = (filters) => {
     controls.query.value = filters.query || "";
-    for (const key of ["category", "field", "location", "deadline"]) {
+    setSelect(controls.location, canonicalCountry(filters.location || ""));
+    for (const key of ["category", "deadline"]) {
       setSelect(controls[key], filters[key] || "");
     }
+    setSelect(controls.field, filters.field ? groupForField(filters.field) : "");
     city = (filters.city || "").trim();
   };
 
