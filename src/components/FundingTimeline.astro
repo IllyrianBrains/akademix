@@ -50,12 +50,12 @@ const ticks = Array.from({ length: Math.ceil(months / step) }, (_, index) => {
           {ticks.map((tick) => <span style={`--position:${tick.position}%`}>{tick.label}</span>)}
         </div>
         <ol class="timeline__list">
-          {grants.map((grant) => {
+          {grants.map((grant, rowIndex) => {
             const opening = grant.openingDate;
             const deadlines = [grant.date, grant.additionalDeadline].filter((value): value is string => Boolean(value));
             const lastDeadline = deadlines[deadlines.length - 1];
             return (
-              <li class="timeline__row">
+              <li class:list={["timeline__row", { "timeline__row--extra": rowIndex >= 6 }]}>
                 <div class="timeline__listing">
                   <a href={`${base}mundesi/${grant.id}/`}>{grant.title}</a>
                   <div class="timeline__dates">
@@ -82,12 +82,30 @@ const ticks = Array.from({ length: Math.ceil(months / step) }, (_, index) => {
             );
           })}
         </ol>
+        {grants.length > 6 && (
+          <button class="timeline__more" type="button" hidden>Shfaq të gjitha ({grants.length})</button>
+        )}
       </div>
     ) : (
       <p>Nuk ka afate të ardhshme të publikuara.</p>
     )}
   </div>
 </section>
+
+<script>
+  // Phones start with the nearest deadlines; without JavaScript every row shows.
+  const timeline = document.querySelector<HTMLElement>(".timeline");
+  const more = timeline?.querySelector<HTMLButtonElement>(".timeline__more");
+  if (timeline && more) {
+    timeline.classList.add("timeline--collapsed");
+    more.hidden = false;
+    more.addEventListener("click", () => {
+      timeline.classList.remove("timeline--collapsed");
+      more.hidden = true;
+      timeline.querySelector<HTMLElement>(".timeline__row--extra a")?.focus({ preventScroll: true });
+    });
+  }
+</script>
 
 <style>
   .funding-timeline { background: #f7f6f2; }
@@ -164,7 +182,24 @@ const ticks = Array.from({ length: Math.ceil(months / step) }, (_, index) => {
     left: var(--position);
     transform: translate(-50%, -50%);
   }
+  .timeline__more { display: none; }
   @media (max-width: 660px) {
+    .timeline--collapsed .timeline__row--extra { display: none; }
+    .timeline__more:not([hidden]) {
+      display: block;
+      width: 100%;
+      min-height: 48px;
+      margin-top: 0.75rem;
+      border: 1px solid var(--rule);
+      border-radius: 0.5rem;
+      color: #5d374d;
+      background: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .timeline__listing a { display: flex; align-items: center; min-height: 44px; }
+    .timeline__dates, .timeline__note { font-size: 0.8rem; }
     .timeline__axis { margin-inline: var(--plot-padding); }
     .timeline__row { grid-template-columns: 1fr; }
     .timeline__listing { padding: 0.5rem 0 0; }

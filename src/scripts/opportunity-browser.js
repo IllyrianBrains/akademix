@@ -48,6 +48,7 @@ export function matchesOpportunity(data, filters, today = new Date()) {
     (!filters.field ||
       (data.fields || "").split("|").includes(filters.field)) &&
     (!filters.location || data.country === filters.location) &&
+    (!filters.network || data.network === filters.network) &&
     (!filters.city || normalize(data.city) === normalize(filters.city)) &&
     (!filters.deadline ||
       (filters.deadline === "open"
@@ -57,7 +58,7 @@ export function matchesOpportunity(data, filters, today = new Date()) {
 }
 
 /** Filter keys that are written to / read from the page URL. */
-export const URL_FILTER_KEYS = ["query", "category", "field", "location", "deadline", "city"];
+export const URL_FILTER_KEYS = ["query", "category", "field", "location", "deadline", "network", "city"];
 
 /** Builds the search string for a filter state, keeping unrelated params. */
 export function filtersToSearch(filters, currentSearch = "") {
@@ -88,6 +89,7 @@ export function initOpportunityBrowser() {
     field: form.querySelector("#opportunity-field"),
     location: form.querySelector("#opportunity-location"),
     deadline: form.querySelector("#opportunity-deadline"),
+    network: form.querySelector("#opportunity-network"),
   };
   const results = document.querySelector("#opportunity-results");
   const empty = document.querySelector("#opportunity-empty");
@@ -98,6 +100,17 @@ export function initOpportunityBrowser() {
   const paginationPages = pagination?.querySelector("[data-pagination-pages]");
   const previousButton = pagination?.querySelector("[data-pagination-previous]");
   const nextButton = pagination?.querySelector("[data-pagination-next]");
+
+  const filterToggle = form.querySelector("#opportunity-filter-toggle");
+  const filterLabel = filterToggle?.querySelector("[data-filter-label]");
+  if (filterToggle) {
+    filterToggle.hidden = false;
+    filterToggle.setAttribute("aria-expanded", "false");
+    filterToggle.addEventListener("click", () => {
+      const open = filterToggle.getAttribute("aria-expanded") === "true";
+      filterToggle.setAttribute("aria-expanded", String(!open));
+    });
+  }
 
   // Deadline badges depend on the visitor's date, so they are filled in here.
   for (const card of cards) {
@@ -121,7 +134,7 @@ export function initOpportunityBrowser() {
   const applyFilters = (filters) => {
     controls.query.value = filters.query || "";
     setSelect(controls.location, canonicalCountry(filters.location || ""));
-    for (const key of ["category", "deadline"]) {
+    for (const key of ["category", "deadline", "network"]) {
       setSelect(controls[key], filters[key] || "");
     }
     setSelect(controls.field, filters.field ? groupForField(filters.field) : "");
@@ -164,6 +177,10 @@ export function initOpportunityBrowser() {
   const render = (resetPage = false) => {
     if (resetPage) currentPage = 1;
     const filters = currentFilters();
+    if (filterLabel) {
+      const active = ["category", "field", "location", "deadline", "network"].filter((key) => filters[key]).length;
+      filterLabel.textContent = active ? `Filtrat (${active})` : "Filtrat";
+    }
     const matchingCards = cards.filter((card) =>
       matchesOpportunity(card.dataset, filters),
     );
@@ -218,11 +235,11 @@ export function initOpportunityBrowser() {
   };
 
   // Other components (map popups, contact graph) set filters through this
-  // event. Search, field, location and city are replaced; category and date stay.
+  // event. Search, field, location and city are replaced; category, date and network stay.
   document.addEventListener("akademix:set-filters", (event) => {
     const detail = event.detail || {};
     const kept = currentFilters();
-    applyFilters({ category: kept.category, deadline: kept.deadline, ...detail });
+    applyFilters({ category: kept.category, deadline: kept.deadline, network: kept.network, ...detail });
     render(true);
   });
 

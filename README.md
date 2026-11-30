@@ -66,7 +66,7 @@ from the map) are printed as warnings during the build. A missing column stops t
 ## What the site generates
 
 - `/` — catalogue with filters. The filter state is kept in the URL (`?query=`, `category`,
-  `field`, `location`, `deadline`, `city`), so a filtered view can be shared. The
+  `field`, `location`, `deadline`, `network`, `city`), so a filtered view can be shared. The
   `location` filter groups by country. City map popups and the contact graph can set the `city` filter.
 - `/mundesi/<id>/` — one page per opportunity, for sharing and search engines.
 - `/mundesi/<id>.ics` — calendar file for the deadline (all-day, reminder 7 days before).

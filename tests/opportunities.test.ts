@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import opportunities, {
+  isInNetwork,
   compareOpportunities,
   nextDeadline,
   safeLinkedinUrl,
@@ -52,6 +53,18 @@ describe("compareOpportunities", () => {
       .sort((a, b) => compareOpportunities(a, b, "2027-01-10"))
       .map((o) => o.date);
     expect(sorted).toEqual(["2027-01-20", "2027-03-01", "", "2027-01-01", "2026-12-01", "2026-11-01"]);
+  });
+});
+
+describe("isInNetwork", () => {
+  const person = { name: "", title: "", linkedinUrl: "" };
+  it.each([
+    ["Conference", "", "Elira", true],
+    ["Funding scheme", "Elira Example", "", true],
+    ["Conference", "Elira Example", "", false], // examples only apply to funding schemes
+    ["Funding scheme", "", "", false],
+  ])("%s, example %j, contact %j -> %s", (category, exampleReference, name, expected) => {
+    expect(isInNetwork({ category, exampleReference, person: { ...person, name } })).toBe(expected);
   });
 });
 

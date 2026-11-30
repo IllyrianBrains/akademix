@@ -1,0 +1,144 @@
+/* Phone-only adjustments shared by several pages. The `body` prefix keeps these
+   rules ahead of the component styles regardless of stylesheet order. */
+@media (max-width: 650px) {
+  /* Readable minimum sizes */
+  body .home-search__label,
+  body .filter-search > label,
+  body .filter-grid label > span,
+  body .type-badge,
+  body .deadline-badge,
+  body .eyebrow,
+  body .detail-label,
+  body .exchange-kicker,
+  body .brand .brand-project,
+  body .field-list li,
+  body .opportunity-facts dt,
+  body .opportunity-contact__avatar,
+  body .opportunity-contact__person small,
+  body .home-hero__stats span,
+  body .partner-card span,
+  body .network-value__grid span,
+  body .opportunity-map__popup small,
+  body .opportunity-map__popup span,
+  body .opportunity-map__popup > header small {
+    font-size: 12px;
+  }
+  body .opportunity-contact__person strong,
+  body .opportunity-map__contact strong,
+  body .opportunity-map__popup > a {
+    font-size: 14px;
+  }
+
+  /* 16px stops iOS from zooming in when a field gets focus */
+  body input,
+  body select,
+  body textarea,
+  body .home-search input,
+  body .exchange-form input,
+  body .exchange-form select,
+  body .exchange-form textarea {
+    font-size: 16px;
+  }
+
+  /* Comfortable touch targets */
+  body .brand .brand-project {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  body .home-search input,
+  body .exchange-form select {
+    min-height: 44px;
+  }
+  body .exchange-consent input {
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+  }
+  body .filter-footer .filter-chip button {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Shorter page */
+  body .home-hero {
+    padding: 44px 0 36px;
+  }
+  body .home-hero__stats {
+    margin-top: 28px;
+  }
+  body .home-section,
+  body .catalogue {
+    padding-block: 48px;
+  }
+  body .ibmn {
+    margin-top: 24px;
+  }
+  body .opportunity-card {
+    gap: 14px;
+    padding: 18px;
+  }
+  body .opportunity-facts {
+    padding: 12px 0;
+  }
+  body .opportunity-map {
+    height: clamp(300px, 55svh, 400px);
+  }
+
+  html:has(.opportunity-dialog[open]) {
+    overflow: hidden;
+  }
+
+  /* Details open as a full-width sheet whose close button stays in reach */
+  body .opportunity-dialog {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    margin-bottom: 0;
+    border-radius: 16px 16px 0 0;
+    overscroll-behavior: contain;
+  }
+  body .opportunity-dialog__panel > header {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    padding-block: 18px;
+  }
+  body .opportunity-dialog__panel > header h3 {
+    margin-top: 8px;
+    font-size: 21px;
+  }
+  body .opportunity-dialog__panel > footer {
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Collapsible filters: the toggle is only revealed by script, so the filters
+   stay visible without JavaScript. */
+.filter-toggle {
+  display: none;
+}
+@media (max-width: 650px) {
+  .filter-toggle:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 12px;
+    padding: 0 14px;
+    border: 1px solid #d7d3ca;
+    border-radius: 7px;
+    color: var(--navy);
+    background: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .filter-toggle[aria-expanded="true"] span:last-child {
+    transform: rotate(180deg);
+  }
+  .filter-toggle[aria-expanded="false"] + .filter-grid {
+    display: none;
+  }
+}

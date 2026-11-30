@@ -1,5 +1,5 @@
 ---
-import opportunities, { formatOpportunityDate, isFundingScheme, isGovernmentScholarship } from '../data/opportunities';
+import opportunities, { formatOpportunityDate, isFundingScheme, isGovernmentScholarship, isInNetwork, networkPeopleOf } from '../data/opportunities';
 import { cityName } from '../data/cities';
 import { countryOf } from '../data/countries.js';
 import { fieldGroups, groupForField } from '../data/field-groups.js';
@@ -45,11 +45,15 @@ const initials = (name: string) => name.split(/\s+/).map((part) => part[0] ?? ''
           <input id="opportunity-search" name="query" type="search" placeholder="Kërko…" autocomplete="off" />
         </div>
       </div>
-      <div class="filter-grid">
+      <button class="filter-toggle" id="opportunity-filter-toggle" type="button" aria-expanded="true" aria-controls="opportunity-filter-grid" hidden>
+        <span data-filter-label>Filtrat</span><span aria-hidden="true">▾</span>
+      </button>
+      <div class="filter-grid" id="opportunity-filter-grid">
         <label><span>Kategoria</span><select id="opportunity-category"><option value="">Të gjitha kategoritë</option>{categories.map((category) => <option value={category.toLowerCase()}>{category}</option>)}</select></label>
         <label><span>Fusha</span><select id="opportunity-field"><option value="">Të gjitha fushat</option>{fields.map((field) => <option value={field.toLowerCase()}>{field}</option>)}</select></label>
         <label><span>Vendndodhja</span><select id="opportunity-location"><option value="">Të gjitha vendndodhjet</option>{countries.map((country) => <option value={country.toLowerCase()}>{country}</option>)}</select></label>
         <label><span>Data</span><select id="opportunity-deadline"><option value="">Çdo datë</option><option value="open">E ardhshme</option><option value="next30">30 ditët e ardhshme</option><option value="next90">31–90 ditët e ardhshme</option><option value="passed">Ka kaluar</option></select></label>
+        <label><span>Rrjeti</span><select id="opportunity-network"><option value="">Të gjitha</option><option value="yes">Pjesë e rrjetit</option><option value="no">Jo pjesë e rrjetit</option></select></label>
       </div>
       <div class="filter-footer">
         <output id="opportunity-results" aria-live="polite">{opportunities.length} mundësi</output>
@@ -73,6 +77,7 @@ const initials = (name: string) => name.split(/\s+/).map((part) => part[0] ?? ''
           data-country={countryOf(opportunity.location).toLowerCase()}
           data-city={cityName(opportunity.location)}
           data-deadline={opportunity.date}
+          data-network={isInNetwork(opportunity) ? 'yes' : 'no'}
           data-search={`${opportunity.title} ${opportunity.category} ${opportunity.fields.join(' ')} ${opportunity.location} ${opportunity.description} ${opportunity.person.name} ${opportunity.person.title} ${opportunity.fundingType ?? ''} ${isGovernmentScholarship(opportunity) ? 'bursa shtetërore' : ''}`.toLowerCase()}
         >
           <div class="opportunity-card__index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</div>
@@ -88,15 +93,15 @@ const initials = (name: string) => name.split(/\s+/).map((part) => part[0] ?? ''
             </div>
           </dl>
           <div class="opportunity-card__action">
-            {opportunity.person.name && <div class="opportunity-contact">
+            {networkPeopleOf(opportunity).map(({ name, role }) => <div class="opportunity-contact">
               <div class="opportunity-contact__person">
-                <span class="opportunity-contact__avatar" aria-hidden="true">{initials(opportunity.person.name)}</span>
+                <span class="opportunity-contact__avatar" aria-hidden="true">{initials(name)}</span>
                 <span>
-                  <strong>{opportunity.person.name}</strong>
-                  <small>{opportunity.person.title}</small>
+                  <strong>{name}</strong>
+                  <small>{role}</small>
                 </span>
               </div>
-            </div>}
+            </div>)}
             <div class="card-links">
               <button type="button" data-dialog-target={`opportunity-dialog-${opportunity.id}`}>Detajet <span aria-hidden="true">＋</span></button>
               {opportunity.person.linkedinUrl && <a href={opportunity.person.linkedinUrl} target="_blank" rel="noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>}

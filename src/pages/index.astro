@@ -6,7 +6,7 @@ import OpportunityMap from "../components/OpportunityMap.astro";
 import ContactNetwork, { type NetworkPerson } from "../components/ContactNetwork.astro";
 import OpportunityCatalogue from "../components/OpportunityCatalogue.astro";
 import FundingTimeline from "../components/FundingTimeline.astro";
-import opportunities, { isFundingScheme } from "../data/opportunities";
+import opportunities, { exampleReferenceOf } from "../data/opportunities";
 import { cityName } from "../data/cities";
 import "../styles/opportunities.css";
 import "../styles/profile-landing.css";
@@ -28,10 +28,11 @@ for (const { id, person: contact, fields, location } of opportunities) {
 }
 const networkPeople = [...peopleById.values()];
 const exampleReferences = opportunities.flatMap<NetworkPerson>((opportunity) => {
-  if (!isFundingScheme(opportunity) || !opportunity.exampleReference) return [];
+  const name = exampleReferenceOf(opportunity);
+  if (!name) return [];
   return [{
     id: `example-${opportunity.id}`,
-    name: opportunity.exampleReference,
+    name,
     role: "Referencë shembull (person fiktiv)",
     example: true,
     opportunities: [{

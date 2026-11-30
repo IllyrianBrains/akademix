@@ -71,6 +71,15 @@ describe("matchesOpportunity", () => {
     expect(matchesOpportunity({ ...card, country: "gjermani" }, filters, today)).toBe(false);
   });
 
+  it("filters by network membership", () => {
+    const linked = { ...card, network: "yes" };
+    const unlinked = { ...card, network: "no" };
+    const match = (data: object, network: string) => matchesOpportunity(data, { ...none, network }, today);
+    expect([match(linked, ""), match(unlinked, "")]).toEqual([true, true]);
+    expect([match(linked, "yes"), match(unlinked, "yes")]).toEqual([true, false]);
+    expect([match(linked, "no"), match(unlinked, "no")]).toEqual([false, true]);
+  });
+
   it("excludes undated items from the 'upcoming' filter", () => {
     const undated = { ...card, deadline: "" };
     expect(matchesOpportunity(undated, { ...none, deadline: "open" }, today)).toBe(false);

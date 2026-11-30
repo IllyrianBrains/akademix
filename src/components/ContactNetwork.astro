@@ -377,7 +377,11 @@ const contactCount = people.length - exampleCount;
       cy.fit(undefined, 40);
     });
     let resizeTimer: number;
+    let lastWidth = window.innerWidth;
     window.addEventListener("resize", () => {
+      // Phones also fire this when the address bar collapses; keep the zoom then.
+      if (window.innerWidth === lastWidth) return;
+      lastWidth = window.innerWidth;
       window.clearTimeout(resizeTimer);
       resizeTimer = window.setTimeout(() => {
         cy.resize();

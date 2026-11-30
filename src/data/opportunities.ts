@@ -55,6 +55,25 @@ export const isGovernmentScholarship = (opportunity: Pick<Opportunity, "category
   isFundingScheme(opportunity) &&
   (opportunity.fundingType ?? "").toLowerCase().startsWith("bursë shtetërore");
 
+/** The fictional example person shown for a funding scheme, or "". */
+export const exampleReferenceOf = (opportunity: Pick<Opportunity, "category" | "exampleReference">) =>
+  isFundingScheme(opportunity) ? (opportunity.exampleReference ?? "") : "";
+
+type NetworkInput = Pick<Opportunity, "category" | "exampleReference" | "person">;
+
+/** People linked to the opportunity in the network: its contact and/or example reference. */
+export function networkPeopleOf(opportunity: NetworkInput) {
+  const { name, title } = opportunity.person;
+  const example = exampleReferenceOf(opportunity);
+  return [
+    ...(name ? [{ name, role: title }] : []),
+    ...(example ? [{ name: example, role: "Shembull (person fiktiv)" }] : []),
+  ];
+}
+
+/** Whether the opportunity is linked to a contact or reference in the network graph. */
+export const isInNetwork = (opportunity: NetworkInput) => networkPeopleOf(opportunity).length > 0;
+
 const warn = (message: string) => console.warn(`[opportunities] ${message}`);
 const buildDate = new Date().toISOString().slice(0, 10);
 

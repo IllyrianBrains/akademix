@@ -216,4 +216,7 @@ const charts = careerCountries.map((country) => ({ ...country, ...layout(country
   .career-notes td { font-variant-numeric: tabular-nums; }
   .career-notes thead th { font-weight: 600; }
   .career-source { color: #49359a; font-size: 0.8rem; text-decoration: underline; align-self: flex-start; }
+  @media (max-width: 650px) {
+    summary { padding-block: 12px; }
+  }
 </style>

@@ -185,3 +185,11 @@
 .opportunity-map__note a {
   font-weight: 600;
 }
+.opportunity-map__touch-note {
+  display: none;
+}
+@media (pointer: coarse) {
+  .opportunity-map__touch-note {
+    display: block;
+  }
+}

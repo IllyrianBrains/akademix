@@ -53,6 +53,7 @@ const mapPlaces = places.map(city => ({ ...city, contactCount: contacts(city.opp
       <p>Madhësia e rrethit tregon numrin e mundësive. Vijat e ndërprera tregojnë mundësi kombëtare ose rajonale.</p>
     </header>
     <div id="opportunity-map" class="opportunity-map" data-places={JSON.stringify(mapPlaces)} role="region" aria-label="Harta e mundësive akademike dhe kontakteve" />
+    <p class="opportunity-map__note opportunity-map__touch-note">Përdor dy gishta për të zmadhuar hartën.</p>
     {unmapped.length > 0 && (
       <p class="opportunity-map__note">
         {unmapped.length === 1 ? "1 mundësi nuk shfaqet" : `${unmapped.length} mundësi nuk shfaqen`} në hartë
@@ -68,7 +69,9 @@ const mapPlaces = places.map(city => ({ ...city, contactCount: contacts(city.opp
   const initMap = async (element: HTMLElement) => {
     const L = await import("leaflet");
     const places = JSON.parse(element.dataset.places || "[]") as {city:string;country:string;lat:number;lng:number;area:string;areaLabel:string;contactCount:number;opportunities:{title:string;category:string;person:{name:string;title:string}}[]}[];
-    const map = L.map(element).setView([46,10],4);
+    // On touch screens one finger scrolls the page; two fingers zoom the map.
+    const touch = window.matchMedia("(pointer: coarse)").matches;
+    const map = L.map(element, { dragging: !touch }).setView([46,10],4);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
     const node = (tag:string, text:string) => {const el=document.createElement(tag);el.textContent=text;return el;};
     const markers = places.map(city => {
