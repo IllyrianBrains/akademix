@@ -46,7 +46,8 @@
   box-shadow: 0 10px 34px rgba(31, 29, 25, 0.04);
 }
 .filter-search > label,
-.filter-grid label > span {
+.multi-filter__label,
+.filter-grid > label > span {
   display: block;
   margin-bottom: 8px;
   color: #68656a;
@@ -89,6 +90,7 @@
 .filter-panel input:focus-visible,
 .filter-panel select:focus-visible,
 .filter-panel button:focus-visible,
+.filter-panel summary:focus-visible,
 .opportunity-card a:focus-visible {
   outline: 3px solid rgba(53, 86, 216, 0.3);
   outline-offset: 2px;
@@ -99,6 +101,111 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
   gap: 14px;
   margin-top: 18px;
+}
+.multi-filter {
+  min-width: 0;
+}
+.multi-filter details {
+  position: relative;
+}
+.multi-filter summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 48px;
+  padding: 0 13px;
+  border: 1px solid #d7d3ca;
+  border-radius: 7px;
+  color: var(--navy);
+  background: #fff;
+  font-size: 14px;
+  list-style: none;
+  cursor: pointer;
+}
+.multi-filter summary::-webkit-details-marker {
+  display: none;
+}
+.multi-filter .is-active summary {
+  border-color: var(--blue);
+  font-weight: 700;
+}
+.multi-filter [data-multi-value] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.multi-filter__options {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 4px);
+  left: 0;
+  width: max-content;
+  min-width: 100%;
+  max-width: 320px;
+  max-height: 320px;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid #d7d3ca;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 10px 34px rgba(31, 29, 25, 0.14);
+}
+.multi-filter__options label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  color: var(--navy);
+  font-size: 14px;
+  cursor: pointer;
+}
+.multi-filter__options label:hover {
+  background: #f1f3fb;
+}
+.profile-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.profile-list li {
+  padding: 3px 9px;
+  border: 1px solid #c9d2f3;
+  border-radius: 999px;
+  color: #33447c;
+  font-size: 12px;
+  font-weight: 600;
+}
+.multi-filter__match {
+  display: flex;
+  gap: 4px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #e0dcd3;
+}
+.filter-panel .multi-filter__options input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--blue);
+}
+@media (max-width: 650px) {
+  .multi-filter__options {
+    position: static;
+    width: auto;
+    max-width: none;
+    margin-top: 4px;
+    box-shadow: none;
+  }
+  .multi-filter__options label {
+    min-height: 44px;
+  }
 }
 .filter-grid--three {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -274,6 +381,45 @@
   letter-spacing: -0.035em;
 }
 
+/* The title button opens the details; its click area covers the whole card. */
+.opportunity-card:has(.opportunity-card__open) {
+  position: relative;
+}
+.opportunity-card__open {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.opportunity-card__open::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+}
+.exchange .opportunity-card__open:focus-visible,
+.opportunity-card__open:focus-visible {
+  outline: none;
+}
+.opportunity-card__open:focus-visible::after {
+  outline: 3px solid #8298ed;
+  outline-offset: 3px;
+}
+/* Links stay above the card-wide click area. */
+.opportunity-card .card-links a {
+  position: relative;
+  z-index: 1;
+}
+.opportunity-card__description {
+  margin: 0;
+  color: #3d424d;
+  font-size: 14px;
+  line-height: 1.5;
+}
 .summary {
   margin-bottom: 17px;
   color: #77767c;
@@ -374,6 +520,11 @@
   line-height: 1.35;
 }
 
+/* Pinned to the card's bottom right, with or without a person above. */
+.opportunity-card__action > .card-links {
+  margin-top: auto;
+  margin-left: auto;
+}
 .card-links {
   display: flex;
   align-items: center;
@@ -603,6 +754,9 @@
   .opportunity-dialog__panel > footer {
     padding-inline: 20px;
   }
+  .opportunity-card__action > .card-links {
+    margin-left: 0;
+  }
   .card-links {
     justify-content: space-between;
   }
@@ -729,4 +883,121 @@
   font-weight: 700;
   background: var(--ink, #17181d);
   content: counter(step);
+}
+
+/* Similar schemes form one block: the best fit is a full card in front and the
+   others are tucked under it, one on top of the other. */
+.opportunity-group {
+  min-width: 0;
+}
+.opportunity-group[hidden] {
+  display: none;
+}
+.opportunity-group .opportunity-card {
+  z-index: var(--stack, 1);
+}
+.opportunity-list {
+  isolation: isolate;
+}
+.opportunity-group.is-stack .opportunity-card:hover {
+  transform: none;
+}
+.is-stack .opportunity-card:not(.is-stacked) {
+  box-shadow: 0 3px 8px rgba(31, 29, 25, 0.12);
+}
+.opportunity-list .opportunity-group .opportunity-card.is-stacked {
+  display: flex;
+  align-items: center;
+  gap: 8px 20px;
+  margin: -10px 0 0;
+  padding: 22px 22px 12px;
+  background: #fbfaf7;
+  box-shadow: 0 3px 8px rgba(31, 29, 25, 0.1);
+}
+.opportunity-list .opportunity-group .opportunity-card.is-stacked[hidden] {
+  display: none;
+}
+.opportunity-group .opportunity-card.is-stacked:hover {
+  background: #fff;
+}
+.is-stacked > .opportunity-card__index,
+.is-stacked > .opportunity-card__action,
+.is-stacked .type-badge,
+.is-stacked .opportunity-card__description,
+.is-stacked .opportunity-facts div:first-child {
+  display: none;
+}
+.is-stacked > .opportunity-card__main {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.is-stacked > .opportunity-card__main > * {
+  margin: 0;
+}
+.is-stacked > .opportunity-card__main > h3 {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+.is-stacked > .opportunity-card__main > .opportunity-card__topline {
+  order: 1;
+}
+.is-stacked > .opportunity-card__main > .opportunity-card__topline:not(:has(.deadline-badge:not([hidden]))) {
+  display: none;
+}
+.opportunity-list .is-stacked > .opportunity-facts {
+  display: block;
+  padding: 0;
+  border: 0;
+  text-align: right;
+}
+.is-stacked > .opportunity-facts div + div {
+  margin: 0;
+}
+.is-stacked .opportunity-card__open:focus-visible::after {
+  outline-offset: -4px;
+}
+@media (max-width: 650px) {
+  /* Title and deadline share a line, so the profiles get the full width. */
+  .opportunity-list .opportunity-group .opportunity-card.is-stacked:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 6px 12px;
+    padding: 22px 12px 12px 18px;
+  }
+  .is-stacked > .opportunity-card__main {
+    display: contents;
+  }
+  .is-stacked > .opportunity-card__main > h3 {
+    grid-area: 1 / 1;
+    font-size: 16px;
+  }
+  .opportunity-list .is-stacked > .opportunity-facts {
+    grid-area: 1 / 2;
+  }
+  /* The date speaks for itself here; screen readers keep the label. */
+  .is-stacked > .opportunity-facts dt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .opportunity-list .is-stacked > .opportunity-facts dd {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .is-stacked .profile-list,
+  .is-stacked .opportunity-card__topline {
+    grid-column: 1 / -1;
+  }
+  .is-stacked .profile-list {
+    gap: 4px;
+  }
+  .is-stacked .profile-list li {
+    padding: 2px 6px;
+  }
 }

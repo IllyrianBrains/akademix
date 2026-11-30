@@ -1,19 +1,29 @@
 ---
-import opportunities, { formatOpportunityDate, isFundingScheme, isGovernmentScholarship, isInNetwork, networkPeopleOf } from '../data/opportunities';
+import opportunities, { exampleReferenceOf, filterCategoriesOf, formatOpportunityDate, groupOpportunities, isFundingScheme, isGovernmentScholarship, isInNetwork, networkPeopleOf } from '../data/opportunities';
 import { cityName } from '../data/cities';
 import { countryOf } from '../data/countries.js';
 import { fieldGroups, groupForField } from '../data/field-groups.js';
-import FundingReference from './FundingReference.astro';
+import { profiles } from '../data/profiles.js';
+import MultiFilter from './MultiFilter.astro';
+import PastWinner from './PastWinner.astro';
 import OpportunityDetails from './OpportunityDetails.astro';
 
 const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
 
 const usedFieldGroups = new Set(opportunities.flatMap((item) => item.fields.map(groupForField)));
 const fields = fieldGroups.filter((group) => usedFieldGroups.has(group));
-const categories = [...new Set(opportunities.map((item) => item.category))].sort();
+const categories = [...new Set(opportunities.flatMap(filterCategoriesOf))].sort();
 const countries = [...new Set(opportunities.map((item) => countryOf(item.location)))].sort(
   (a, b) => a.localeCompare(b, 'sq'),
 );
+const usedProfiles = profiles.filter((profile) => opportunities.some((item) => item.profiles.includes(profile)));
+const toOptions = (labels: string[]) => labels.map((label) => ({ value: label.toLowerCase(), label }));
+const deadlines = [
+  { value: 'open', label: 'E ardhshme' },
+  { value: 'next30', label: '30 ditët e ardhshme' },
+  { value: 'next90', label: '31–90 ditët e ardhshme' },
+  { value: 'passed', label: 'Ka kaluar' },
+];
 const categoryKey = (category: string) => {
   const value = category.toLowerCase();
   if (value.includes('phd')) return 'phd';
@@ -49,10 +59,11 @@ const initials = (name: string) => name.split(/\s+/).map((part) => part[0] ?? ''
         <span data-filter-label>Filtrat</span><span aria-hidden="true">▾</span>
       </button>
       <div class="filter-grid" id="opportunity-filter-grid">
-        <label><span>Kategoria</span><select id="opportunity-category"><option value="">Të gjitha kategoritë</option>{categories.map((category) => <option value={category.toLowerCase()}>{category}</option>)}</select></label>
-        <label><span>Fusha</span><select id="opportunity-field"><option value="">Të gjitha fushat</option>{fields.map((field) => <option value={field.toLowerCase()}>{field}</option>)}</select></label>
-        <label><span>Vendndodhja</span><select id="opportunity-location"><option value="">Të gjitha vendndodhjet</option>{countries.map((country) => <option value={country.toLowerCase()}>{country}</option>)}</select></label>
-        <label><span>Data</span><select id="opportunity-deadline"><option value="">Çdo datë</option><option value="open">E ardhshme</option><option value="next30">30 ditët e ardhshme</option><option value="next90">31–90 ditët e ardhshme</option><option value="passed">Ka kaluar</option></select></label>
+        <MultiFilter name="profile" label="Profili" placeholder="Të gjitha profilet" matchable options={toOptions(usedProfiles)} />
+        <MultiFilter name="category" label="Kategoria" placeholder="Të gjitha kategoritë" matchable options={toOptions(categories)} />
+        <MultiFilter name="field" label="Fusha" placeholder="Të gjitha fushat" matchable options={toOptions(fields)} />
+        <MultiFilter name="location" label="Vendndodhja" placeholder="Të gjitha vendndodhjet" options={toOptions(countries)} />
+        <MultiFilter name="deadline" label="Data" placeholder="Çdo datë" options={deadlines} />
         <label><span>Rrjeti</span><select id="opportunity-network"><option value="">Të gjitha</option><option value="yes">Pjesë e rrjetit</option><option value="no">Jo pjesë e rrjetit</option></select></label>
       </div>
       <div class="filter-footer">
@@ -66,24 +77,36 @@ const initials = (name: string) => name.split(/\s+/).map((part) => part[0] ?? ''
     </form>
 
     <div class="opportunity-list" id="opportunity-list">
-      {opportunities.map((opportunity, index) => (
+      {groupOpportunities(opportunities).map((block, index) => (
+        <div
+          class:list={['opportunity-group', { 'is-stack': block.items.length > 1 }]}
+          data-opportunity-group
+          role={block.name ? 'group' : undefined}
+          aria-label={block.name || undefined}
+        >
+        {block.items.map((opportunity, position) => (
         <article
-          class="opportunity-card"
+          class:list={['opportunity-card', { 'is-stacked': position > 0 }]}
+          style={`--stack:${block.items.length - position}`}
+          data-title={opportunity.title}
           data-opportunity-card
           data-opportunity-id={opportunity.id}
-          data-category={opportunity.category.toLowerCase()}
+          data-category={filterCategoriesOf(opportunity).join('|').toLowerCase()}
           data-category-style={categoryKey(opportunity.category)}
+          data-profile={opportunity.profiles.join('|').toLowerCase()}
           data-fields={[...new Set(opportunity.fields.map(groupForField))].join('|').toLowerCase()}
           data-country={countryOf(opportunity.location).toLowerCase()}
           data-city={cityName(opportunity.location)}
           data-deadline={opportunity.date}
           data-network={isInNetwork(opportunity) ? 'yes' : 'no'}
-          data-search={`${opportunity.title} ${opportunity.category} ${opportunity.fields.join(' ')} ${opportunity.location} ${opportunity.description} ${opportunity.person.name} ${opportunity.person.title} ${opportunity.fundingType ?? ''} ${isGovernmentScholarship(opportunity) ? 'bursa shtetërore' : ''}`.toLowerCase()}
+          data-search={`${opportunity.title} ${opportunity.group} ${opportunity.category} ${opportunity.fields.join(' ')} ${opportunity.profiles.join(' ')} ${opportunity.location} ${opportunity.description} ${opportunity.person.name} ${opportunity.person.title} ${opportunity.fundingType ?? ''} ${isGovernmentScholarship(opportunity) ? 'bursa shtetërore' : ''}`.toLowerCase()}
         >
           <div class="opportunity-card__index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</div>
           <div class="opportunity-card__main">
             <div class="opportunity-card__topline"><span class="type-badge">{isGovernmentScholarship(opportunity) ? 'Bursë shtetërore' : opportunity.category}</span><span class="deadline-badge" data-deadline-badge hidden></span></div>
-            <h3>{opportunity.title}</h3>
+            <h3><button type="button" class="opportunity-card__open" aria-haspopup="dialog" data-dialog-target={`opportunity-dialog-${opportunity.id}`}>{opportunity.title}</button></h3>
+            {opportunity.profiles.length > 0 && <ul class="profile-list" aria-label="Profili">{opportunity.profiles.map((profile) => <li>{profile}</li>)}</ul>}
+            <p class="opportunity-card__description">{opportunity.description}</p>
           </div>
           <dl class="opportunity-facts">
             <div><dt>Vendndodhja</dt><dd>{opportunity.location}</dd></div>
@@ -103,7 +126,7 @@ const initials = (name: string) => name.split(/\s+/).map((part) => part[0] ?? ''
               </div>
             </div>)}
             <div class="card-links">
-              <button type="button" data-dialog-target={`opportunity-dialog-${opportunity.id}`}>Detajet <span aria-hidden="true">＋</span></button>
+              <PastWinner title={opportunity.title} compact />
               {opportunity.person.linkedinUrl && <a href={opportunity.person.linkedinUrl} target="_blank" rel="noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>}
               {opportunity.url && <a href={opportunity.url} target="_blank" rel="noopener noreferrer">Faqja zyrtare <span aria-hidden="true">↗</span></a>}
             </div>
@@ -119,10 +142,10 @@ const initials = (name: string) => name.split(/\s+/).map((part) => part[0] ?? ''
                   {opportunity.openingDate && <p>Hapja <time datetime={opportunity.openingDate}>{formatOpportunityDate(opportunity.openingDate)}</time></p>}
                   {opportunity.additionalDeadline && <p>Afati i dytë <time datetime={opportunity.additionalDeadline}>{formatOpportunityDate(opportunity.additionalDeadline)}</time></p>}
                   {opportunity.callNote && <p>{opportunity.callNote}</p>}
-                  <p>{opportunity.description}</p><OpportunityDetails opportunity={opportunity} /><p class="detail-label">Fushat</p><p>{opportunity.fields.join(', ')}</p>
+                  <p>{opportunity.description}</p><OpportunityDetails opportunity={opportunity} />{opportunity.profiles.length > 0 && <><p class="detail-label">Profili</p><p>{opportunity.profiles.join(', ')}</p></>}<p class="detail-label">Fushat</p><p>{opportunity.fields.join(', ')}</p>
                 </div></details>
                 {opportunity.person.name && <details class="dialog-section" open><summary>Personi i kontaktit <span aria-hidden="true">＋</span></summary><div><h4>{opportunity.person.name}</h4><p>{opportunity.person.title}</p></div></details>}
-                {isFundingScheme(opportunity) && <FundingReference title={opportunity.title} example={opportunity.exampleReference} />}
+                <PastWinner title={opportunity.title} example={exampleReferenceOf(opportunity)} />
               </div>
               <footer>
                 <a class="is-secondary" href={`${base}mundesi/${opportunity.id}/`}>Faqja e mundësisë →</a>
@@ -133,6 +156,8 @@ const initials = (name: string) => name.split(/\s+/).map((part) => part[0] ?? ''
             </div>
           </dialog>
         </article>
+        ))}
+        </div>
       ))}
     </div>
     <nav class="opportunity-pagination" id="opportunity-pagination" aria-label="Faqet e mundësive" hidden>

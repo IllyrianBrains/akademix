@@ -2,6 +2,7 @@
 import "leaflet/dist/leaflet.css";
 import "../styles/opportunity-map.css";
 import { isFundingScheme, type Opportunity } from "../data/opportunities";
+import { countryOf } from "../data/countries.js";
 import { cityName, findCity, type CityCoordinates } from "../data/cities";
 const { opportunities } = Astro.props as { opportunities: Opportunity[] };
 const capitals = new Map([
@@ -17,24 +18,43 @@ const capitals = new Map([
   ["Zvicër", "Bern"],
 ]);
 const regionalCapitals = new Map([["Toscana, Itali", "Firenze"]]);
+// Europe-wide opportunities (EIC, ERC, MSCA, Erasmus+…) are pinned at Brussels.
+const EUROPE = "Evropë";
+const brussels: CityCoordinates = { city: "Brussels", country: EUROPE, lat: 50.8503, lng: 4.3517 };
 const byPlace = new Map<string, CityCoordinates & { area: string; areaLabel: string; opportunities: Opportunity[] }>();
 const unmapped: Opportunity[] = [];
 for (const opportunity of opportunities) {
   const capital = capitals.get(opportunity.location);
   const regionalCapital = regionalCapitals.get(opportunity.location);
   const anchor = capital ?? regionalCapital;
-  const match = findCity(anchor ?? cityName(opportunity.location));
+  const european = countryOf(opportunity.location) === EUROPE;
+  const match = european ? brussels : findCity(anchor ?? cityName(opportunity.location));
   if (!match) {
-    if (!isFundingScheme(opportunity) && opportunity.location !== "Evropë") unmapped.push(opportunity);
+    if (!isFundingScheme(opportunity)) unmapped.push(opportunity);
     continue;
   }
-  const area = anchor ? opportunity.location : "";
-  const areaLabel = capital ? "Në nivel kombëtar" : regionalCapital ? "Në nivel rajonal" : "";
+  const area = european ? EUROPE : anchor ? opportunity.location : "";
+  const areaLabel = european ? "Në nivel evropian · Bruksel, Belgjikë" : capital ? "Në nivel kombëtar" : regionalCapital ? "Në nivel rajonal" : "";
   const key = area || match.city;
   const entry = byPlace.get(key) ?? { ...match, area, areaLabel, opportunities: [] };
   entry.opportunities.push(opportunity);
   byPlace.set(key, entry);
 }
+// Screen direction (x, y) in which an area marker moves away from its city's marker:
+// inland, or away from nearby cities. Anything else moves to the north-east.
+const directions = new Map<string, [number, number]>([
+  ["Francë", [-1, 1]],
+  ["Gjermani", [-1, 0]],
+  ["Hungari", [1, 0]],
+  ["Irlandë", [-1, 0]],
+  ["Kosovë", [0, -1]],
+  ["Mbretëri e Bashkuar", [-1, -1]],
+  ["SHBA", [-1, 0]],
+  ["Shqipëri", [1, 1]],
+  ["Zvicër", [-1, 1]],
+  ["Toscana, Itali", [0, 1]],
+  [EUROPE, [-1, -1]],
+]);
 // Draw larger markers first so smaller markers at the same location stay clickable.
 const places = [...byPlace.values()].sort((a, b) =>
   b.opportunities.length - a.opportunities.length || Number(Boolean(b.area)) - Number(Boolean(a.area)),
@@ -43,40 +63,44 @@ if (unmapped.length) {
   const names = [...new Set(unmapped.map((o) => o.location || "(pa vendndodhje)"))];
   console.warn(`[map] ${unmapped.length} opportunity(ies) not on the map; add to src/data/cities.ts if they are cities: ${names.join("; ")}`);
 }
-const contacts = (items: Opportunity[]) => new Set(items.filter(o => o.person.name).map(o => `${o.person.name}|${o.person.linkedinUrl}`)).size;
-const mapPlaces = places.map(city => ({ ...city, contactCount: contacts(city.opportunities), opportunities: city.opportunities.map(o => ({title:o.title, category:o.category, person:{name:o.person.name, title:o.person.title}})) }));
+const mapPlaces = places.map(city => ({ ...city, direction: directions.get(city.area) ?? [1, -1], opportunities: city.opportunities.map(o => ({id:o.id, title:o.title, category:o.category, person:{name:o.person.name, title:o.person.title, linkedinUrl:o.person.linkedinUrl}})) }));
 ---
 {places.length > 0 && <section class="section section--white" id="harta">
   <div class="container">
     <header class="heading">
       <h2>Shpërndarja e mundësive.</h2>
-      <p>Madhësia e rrethit tregon numrin e mundësive. Vijat e ndërprera tregojnë mundësi kombëtare ose rajonale.</p>
+      <p>Madhësia e rrethit tregon numrin e mundësive. Vijat e ndërprera tregojnë mundësi kombëtare, rajonale ose evropiane (në Bruksel).</p>
     </header>
     <div id="opportunity-map" class="opportunity-map" data-places={JSON.stringify(mapPlaces)} role="region" aria-label="Harta e mundësive akademike dhe kontakteve" />
     <p class="opportunity-map__note opportunity-map__touch-note">Përdor dy gishta për të zmadhuar hartën.</p>
+    <p class="opportunity-map__note" id="opportunity-map-empty" role="status" hidden>Asnjë mundësi në hartë nuk përputhet me filtrat.</p>
     {unmapped.length > 0 && (
-      <p class="opportunity-map__note">
-        {unmapped.length === 1 ? "1 mundësi nuk shfaqet" : `${unmapped.length} mundësi nuk shfaqen`} në hartë
+      <p class="opportunity-map__note" data-unmapped={JSON.stringify(unmapped.map(({ id }) => id))}>
+        <span>{unmapped.length === 1 ? "1 mundësi nuk shfaqet" : `${unmapped.length} mundësi nuk shfaqen`}</span> në hartë
         (online, rajonale ose pa qytet të njohur). <a href="#mundesite">Shiko katalogun ↓</a>
       </p>
     )}
   </div>
 </section>}
 <script>
+  import { onOpportunitiesFiltered } from "../scripts/filtered-opportunities";
   import { whenNearViewport } from "../scripts/when-near-viewport";
 
   const element = document.querySelector<HTMLElement>("#opportunity-map");
   const initMap = async (element: HTMLElement) => {
     const L = await import("leaflet");
-    const places = JSON.parse(element.dataset.places || "[]") as {city:string;country:string;lat:number;lng:number;area:string;areaLabel:string;contactCount:number;opportunities:{title:string;category:string;person:{name:string;title:string}}[]}[];
+    const places = JSON.parse(element.dataset.places || "[]") as {city:string;country:string;lat:number;lng:number;area:string;areaLabel:string;direction:[number,number];opportunities:{id:string;title:string;category:string;person:{name:string;title:string;linkedinUrl:string}}[]}[];
     // On touch screens one finger scrolls the page; two fingers zoom the map.
     const touch = window.matchMedia("(pointer: coarse)").matches;
     const map = L.map(element, { dragging: !touch }).setView([46,10],4);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
     const node = (tag:string, text:string) => {const el=document.createElement(tag);el.textContent=text;return el;};
-    const markers = places.map(city => {
+    const contactCount = (items: typeof places[number]["opportunities"]) => new Set(items.filter(o => o.person.name).map(o => `${o.person.name}|${o.person.linkedinUrl}`)).size;
+    const layer = L.featureGroup().addTo(map);
+    let markers: { city: typeof places[number]; marker: import("leaflet").CircleMarker }[] = [];
+    const addMarker = (city: typeof places[number]) => {
       const name = city.area || city.city;
-      const summary = `${city.opportunities.length} mundësi · ${city.contactCount} kontakte`;
+      const summary = `${city.opportunities.length} mundësi · ${contactCount(city.opportunities)} kontakte`;
       const popup = document.createElement("div"); popup.className="opportunity-map__popup";
       const header=document.createElement("header");
       const place=document.createElement("div"); place.append(node("strong",name),node("small",city.areaLabel || city.country));
@@ -109,10 +133,52 @@ const mapPlaces = places.map(city => ({ ...city, contactCount: contacts(city.opp
         map.closePopup();
       });
       popup.append(link);
-      return L.circleMarker([city.lat,city.lng],{radius:8*Math.sqrt(city.opportunities.length),color:"#fff",weight:city.area ? 4 : 2,opacity:.9,dashArray:city.area ? "4 3" : undefined,fillColor:city.area ? "#365978" : "#744761",fillOpacity:city.area ? .65 : .85}).bindTooltip(node("span",`${name} · ${summary}`),{direction:"top"}).bindPopup(popup,{maxWidth:310,autoPan:true,keepInView:true,autoPanPaddingTopLeft:[20,20],autoPanPaddingBottomRight:[20,20]}).addTo(map);
-    });
-    if(markers.length>1)map.fitBounds(L.featureGroup(markers).getBounds(),{padding:[48,48],maxZoom:6});else if(markers.length===1)map.setView(markers[0].getLatLng(),5);
+      const marker = L.circleMarker([city.lat,city.lng],{radius:8*Math.sqrt(city.opportunities.length),color:"#fff",weight:city.area ? 4 : 2,opacity:.9,dashArray:city.area ? "4 3" : undefined,fillColor:city.area ? "#365978" : "#744761",fillOpacity:city.area ? .65 : .85}).bindTooltip(node("span",`${name} · ${summary}`),{direction:"top"}).bindPopup(popup,{maxWidth:310,autoPan:true,keepInView:true,autoPanPaddingTopLeft:[20,20],autoPanPaddingBottomRight:[20,20]}).addTo(layer);
+      markers.push({ city, marker });
+    };
+    // Where an area shares its point with a city, move the area's centre to the edge of the
+    // larger circle so both can be selected. The distance is in pixels, hence redone on zoom.
+    const separate = () => {
+      for (const area of markers) {
+        if (!area.city.area) continue;
+        const { lat, lng, direction: [x, y] } = area.city;
+        const same = markers.find(({ city }) => !city.area && city.lat === lat && city.lng === lng);
+        if (!same) continue;
+        const distance = Math.max(area.marker.getRadius(), same.marker.getRadius()) + 4;
+        const offset = L.point(x, y).multiplyBy(distance / Math.hypot(x, y));
+        area.marker.setLatLng(map.unproject(map.project([lat, lng]).add(offset)));
+      }
+    };
+    map.on("zoomend", separate);
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const empty = document.querySelector<HTMLElement>("#opportunity-map-empty");
+    // Markers show only the opportunities matching the catalogue filters.
+    const showMatching = (ids?: Set<string>, animate = false) => {
+      layer.clearLayers();
+      markers = [];
+      for (const city of places) {
+        const matching = city.opportunities.filter(({ id }) => !ids || ids.has(id));
+        if (matching.length) addMarker({ ...city, opportunities: matching });
+      }
+      const count = layer.getLayers().length;
+      if (empty) empty.hidden = count > 0;
+      if (count) map.fitBounds(layer.getBounds(), { padding: [48, 48], maxZoom: count > 1 ? 6 : 5, animate });
+      separate();
+    };
+    showMatching();
+    let ready = false;
+    onOpportunitiesFiltered((ids) => showMatching(ids, ready && !reducedMotion));
+    ready = true;
     requestAnimationFrame(()=>map.invalidateSize());
   };
+  const note = document.querySelector<HTMLElement>("[data-unmapped]");
+  if (note) {
+    const unmapped = JSON.parse(note.dataset.unmapped || "[]") as string[];
+    onOpportunitiesFiltered((ids) => {
+      const count = unmapped.filter((id) => ids.has(id)).length;
+      note.hidden = count === 0;
+      note.querySelector("span")!.textContent = count === 1 ? "1 mundësi nuk shfaqet" : `${count} mundësi nuk shfaqen`;
+    });
+  }
   if (element) whenNearViewport(element, () => void initMap(element));
 </script>

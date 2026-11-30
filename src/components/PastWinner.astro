@@ -1,0 +1,55 @@
+---
+interface Props {
+  title: string;
+  example?: string;
+  /** Only the short link, for the button row of a card. */
+  compact?: boolean;
+}
+
+const { title, example, compact = false } = Astro.props;
+const subject = encodeURIComponent(`E kam fituar më parë: ${title}`);
+const body = encodeURIComponent(
+  "Përshëndetje,\n\nE kam fituar më parë këtë mundësi dhe dua të ndihmoj anëtarët e rrjetit që duan të aplikojnë.\n\nEmri:\nLinkedIn:\nTelefoni:\nInstitucioni:\nViti kur e fitova:\nSi mund të ndihmoj (këshilla, shembull aplikimi, bisedë):\n",
+);
+const href = `mailto:illyrianbrains@gmail.com?subject=${subject}&body=${body}`;
+---
+
+{compact ? (
+  <a href={href}>E ke fituar më parë?</a>
+) : (
+  <div class="past-winner">
+    {example && (
+      <dl class="past-winner__example">
+        <dt>Referencë shembull (person fiktiv)</dt>
+        <dd>{example}</dd>
+      </dl>
+    )}
+    <a href={href}>E ke fituar më parë? Ndihmo rrjetin të aplikojë</a>
+  </div>
+)}
+
+<style>
+  .past-winner__example {
+    margin: 0 0 0.75rem;
+  }
+
+  .past-winner__example dt {
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .past-winner__example dd {
+    margin: 0.2rem 0 0;
+  }
+
+  .past-winner a {
+    color: inherit;
+    font-size: 0.875rem;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  @media (max-width: 650px) {
+    .past-winner a { display: inline-flex; align-items: center; min-height: 44px; }
+  }
+</style>

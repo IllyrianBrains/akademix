@@ -3,9 +3,9 @@ import type { GetStaticPaths } from "astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Header from "../../components/Header.astro";
 import Footer from "../../components/Footer.astro";
-import FundingReference from "../../components/FundingReference.astro";
+import PastWinner from "../../components/PastWinner.astro";
 import OpportunityDetails from "../../components/OpportunityDetails.astro";
-import opportunities, { deadlineText, formatOpportunityDate, isFundingScheme, type Opportunity } from "../../data/opportunities";
+import opportunities, { deadlineText, exampleReferenceOf, formatOpportunityDate, isFundingScheme, type Opportunity } from "../../data/opportunities";
 
 export const getStaticPaths = (() =>
   opportunities.map((opportunity) => ({
@@ -68,6 +68,12 @@ const summary =
             <dt>Vendndodhja</dt>
             <dd>{opportunity.location}</dd>
           </div>
+          {opportunity.profiles.length > 0 && (
+            <div>
+              <dt>Profili</dt>
+              <dd>{opportunity.profiles.join(", ")}</dd>
+            </div>
+          )}
           {opportunity.fields.length > 0 && (
             <div>
               <dt>Fushat</dt>
@@ -100,7 +106,7 @@ const summary =
           )}
         </div>
 
-        {fundingScheme && <FundingReference title={opportunity.title} example={opportunity.exampleReference} />}
+        <PastWinner title={opportunity.title} example={exampleReferenceOf(opportunity)} />
 
         {opportunity.person.name && (
           <section class="opportunity-page__contact" aria-labelledby="contact-title">

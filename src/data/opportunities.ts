@@ -1,4 +1,5 @@
 import curatedCsv from "./curated-opportunities.csv?raw";
+import { profileOf, profilesOf } from "./profiles.js";
 import { csvToObjects, missingColumns, splitList } from "./csv.js";
 
 // `npm run opportunities:sync` writes the Google Sheet export here (git-ignored).
@@ -23,7 +24,11 @@ for (const csv of [curatedCsv, generatedCsv]) {
 export type Opportunity = {
   id: string;
   title: string;
+  /** Family of similar schemes shown as one block (optional `group` column), e.g. ERC, or "". */
+  group: string;
   fields: string[];
+  /** Profiles of people the opportunity is for; see profiles.js. */
+  profiles: string[];
   /** ISO date (YYYY-MM-DD), or "" when the row has no valid date. */
   date: string;
   openingDate?: string;
@@ -54,6 +59,10 @@ export const isFundingScheme = (opportunity: Pick<Opportunity, "category">) =>
 export const isGovernmentScholarship = (opportunity: Pick<Opportunity, "category" | "fundingType">) =>
   isFundingScheme(opportunity) &&
   (opportunity.fundingType ?? "").toLowerCase().startsWith("bursë shtetërore");
+
+/** Filter categories: the listing's own, plus Bursë shtetërore for state scholarships. */
+export const filterCategoriesOf = (opportunity: Pick<Opportunity, "category" | "fundingType">) =>
+  [opportunity.category, ...(isGovernmentScholarship(opportunity) ? ["Bursë shtetërore"] : [])];
 
 /** The fictional example person shown for a funding scheme, or "". */
 export const exampleReferenceOf = (opportunity: Pick<Opportunity, "category" | "exampleReference">) =>
@@ -204,10 +213,19 @@ for (const row of [...sheetRows, ...csvToObjects(curatedCsv)]) {
     warn(`Rejected non-LinkedIn or non-https URL for "${id}".`);
   }
 
+  // Older sheets tag the profile among the fields.
+  const fieldTags = splitList(row.fields);
+  const profileTags = splitList(row.profiles);
+  for (const tag of profileTags) {
+    if (!profileOf(tag)) warn(`Unknown profile "${tag}" for "${id}".`);
+  }
+
   opportunities.push({
     id,
     title,
-    fields: splitList(row.fields),
+    group: row.group ?? "",
+    fields: fieldTags.filter((tag) => !profileOf(tag)),
+    profiles: profilesOf([...profileTags, ...fieldTags, row.category ?? ""]),
     date,
     openingDate,
     additionalDeadline: additionalDeadline > date ? additionalDeadline : "",
@@ -249,5 +267,18 @@ export function compareOpportunities(
 }
 
 opportunities.sort((a, b) => compareOpportunities(a, b));
+
+/** Blocks of listings sharing a group, in list order; other listings stand alone. */
+export function groupOpportunities<T extends Pick<Opportunity, "id" | "group">>(items: T[]) {
+  const blocks = new Map<string, { name: string; items: T[] }>();
+  for (const item of items) {
+    const slug = item.group && toSlug(item.group);
+    const key = slug ? `group:${slug}` : `single:${item.id}`;
+    const block = blocks.get(key);
+    if (block) block.items.push(item);
+    else blocks.set(key, { name: slug ? item.group : "", items: [item] });
+  }
+  return [...blocks.values()];
+}
 
 export default opportunities;

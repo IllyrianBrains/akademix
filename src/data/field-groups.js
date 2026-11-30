@@ -1,6 +1,5 @@
 const subjects = {
   "Shumëdisiplinore": ["Multidisciplinary"],
-  "Master": ["Master’s", "Master's", "Masters"],
   "Shkencë, teknologji dhe inxhinieri": [
     "STEM", "Shkenca natyrore", "Inxhinieri", "Teknologji", "Astrofizikë",
     "Computer Science", "Data Science", "Earth Sciences", "Climate Science", "Physics",
@@ -9,8 +8,8 @@ const subjects = {
     "Shëndetësi", "Shkenca biomjekësore", "Health", "Biomedical Sciences",
   ],
   "Shkenca shoqërore, ekonomi dhe arsim": [
-    "Shkenca shoqërore", "Ekonomi", "Arsim", "Politika publike", "Qeverisje",
-    "Zhvillim ndërkombëtar", "Qëndrueshmëri", "Social Sciences", "Economics",
+    "Shkenca shoqërore", "Shkenca politike", "Ekonomi", "Arsim", "Politika publike", "Qeverisje",
+    "Zhvillim ndërkombëtar", "Qëndrueshmëri", "Social Sciences", "Political Science", "Economics",
     "Education", "Public Policy",
   ],
   "Arte dhe shkenca humane": ["Shkenca humane", "Dizajn", "Arts", "Humanities", "Design"],

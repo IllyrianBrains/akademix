@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
+import opportunities, { filterCategoriesOf, groupOpportunities, isFundingScheme } from "../src/data/opportunities";
+import { profileOf, profilesOf } from "../src/data/profiles.js";
 import {
   deadlineBadge,
   deadlineState,
   filtersToSearch,
   matchesOpportunity,
   normalize,
+  sortByFit,
 } from "../src/scripts/opportunity-browser.js";
 
 const today = new Date("2027-01-10T15:00:00Z");
@@ -86,6 +89,57 @@ describe("matchesOpportunity", () => {
   });
 });
 
+describe("multiple choices", () => {
+  const card = { search: "x", category: "funding scheme|master", fields: "a", country: "itali", deadline: "2027-01-20" };
+  const matches = (filters: object) => matchesOpportunity(card, { query: "", ...filters }, today);
+
+  it("matches any choice within a filter", () => {
+    expect(matches({ category: ["phd application", "master"] })).toBe(true);
+    expect(matches({ category: ["phd application"] })).toBe(false);
+    expect(matches({ location: ["zvicër", "itali"], deadline: ["passed", "next30"] })).toBe(true);
+    expect(matches({ category: [], field: [], location: [], deadline: [] })).toBe(true);
+  });
+
+  it("requires every filter that is set", () => {
+    expect(matches({ category: ["master"], location: ["zvicër"] })).toBe(false);
+  });
+
+  it("repeats the key in the URL", () => {
+    expect(filtersToSearch({ category: ["master", "a, b"], query: "" }, "?category=old"))
+      .toBe("?category=master&category=a%2C+b");
+  });
+});
+
+describe("profiles", () => {
+  it("recognises names and categories, in display order", () => {
+    expect(profilesOf(["Doktoraturë", "Masters application", "Master", "STEM"])).toEqual(["Student master", "Doktorant"]);
+  });
+
+  it("match any or all choices, and combine with the category", () => {
+    const card = { search: "", category: "funding scheme|bursë shtetërore", profile: "student master|doktorant", fields: "a|b" };
+    const matches = (filters: object) => matchesOpportunity(card, { query: "", ...filters }, today);
+    expect(matches({ profile: ["student master", "pasdoktorant"] })).toBe(true);
+    expect(matches({ profile: ["student master", "pasdoktorant"], profileMatch: "all" })).toBe(false);
+    expect(matches({ profile: ["student master", "doktorant"], profileMatch: "all" })).toBe(true);
+    expect(matches({ profile: ["student master"], category: ["phd application"] })).toBe(false);
+    expect(matches({ category: ["bursë shtetërore", "phd application"], categoryMatch: "all" })).toBe(false);
+    expect(matches({ field: ["a", "b"], fieldMatch: "all" })).toBe(true);
+    expect(matches({ field: ["a", "c"], fieldMatch: "all" })).toBe(false);
+    expect(matches({ profileMatch: "all", categoryMatch: "all", fieldMatch: "all" })).toBe(true);
+  });
+
+  it("are set for every funding scheme and kept out of its fields", () => {
+    const schemes = opportunities.filter(isFundingScheme);
+    expect(schemes.filter(({ profiles }) => !profiles.length).map(({ id }) => id)).toEqual([]);
+    expect(opportunities.flatMap(({ fields }) => fields).filter(profileOf)).toEqual([]);
+  });
+
+  it("keeps state scholarships in both categories", () => {
+    expect(filterCategoriesOf({ category: "Funding scheme", fundingType: "Bursë shtetërore studimi" }))
+      .toEqual(["Funding scheme", "Bursë shtetërore"]);
+  });
+});
+
 describe("deadlineBadge", () => {
   it.each([
     ["", ""],
@@ -129,5 +183,38 @@ describe("filtersToSearch", () => {
 
   it("returns an empty string when nothing is set", () => {
     expect(filtersToSearch({}, "?query=old")).toBe("");
+  });
+});
+
+describe("groups", () => {
+  it("collect listings sharing a group, whatever its case, and leave the rest alone", () => {
+    const items = [["a", "ERC"], ["b", ""], ["c", "erc "], ["d", ""]].map(([id, group]) => ({ id, group }));
+    expect(groupOpportunities(items).map((block) => block.items.map(({ id }) => id))).toEqual([["a", "c"], ["b"], ["d"]]);
+  });
+
+  it("stack the published ERC grants", () => {
+    const erc = groupOpportunities(opportunities).find(({ name }) => name === "ERC");
+    expect(erc?.items).toHaveLength(6);
+  });
+
+  const advanced = { id: "advanced", title: "ERC Advanced Grant", profile: "senior", deadline: "2027-02-01" };
+  const starting = { id: "starting", title: "ERC Starting Grant", profile: "postdoc|senior", deadline: "" };
+  const closed = { id: "closed", title: "ERC Closed Grant", profile: "senior", deadline: "2027-01-01" };
+  const order = (filters: object, items = [closed, starting, advanced]) =>
+    sortByFit(items, filters, today).map((item: { id: string }) => item.id);
+
+  it("put the listing made for the selected profile first", () => {
+    expect(order({ profile: ["senior"] })).toEqual(["advanced", "starting", "closed"]);
+    expect(order({ profile: ["postdoc", "senior"] })).toEqual(["starting", "advanced", "closed"]);
+  });
+
+  it("put a title matching the search first", () => {
+    expect(order({ query: "advanced" })[0]).toBe("advanced");
+    expect(order({ query: "ERC Closed" })[0]).toBe("closed");
+  });
+
+  it("keep the catalogue order without filters", () => {
+    expect(order({}, [advanced, starting])).toEqual(["advanced", "starting"]);
+    expect(order({}, [starting, advanced])).toEqual(["starting", "advanced"]);
   });
 });

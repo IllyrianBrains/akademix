@@ -1,0 +1,35 @@
+---
+interface Props {
+  name: string;
+  label: string;
+  /** Shown when nothing is selected, which matches everything. */
+  placeholder: string;
+  options: { value: string; label: string }[];
+  /** Offers "any" or "all"; only useful when a listing can have several values. */
+  matchable?: boolean;
+}
+
+const { name, label, placeholder, options, matchable = false } = Astro.props;
+const id = `opportunity-${name}`;
+---
+
+<div class="multi-filter">
+  <span class="multi-filter__label" id={`${id}-label`}>{label}</span>
+  <details id={id} data-multi-filter data-placeholder={placeholder}>
+    <summary aria-labelledby={`${id}-label ${id}-value`}>
+      <span id={`${id}-value`} data-multi-value>{placeholder}</span>
+      <span aria-hidden="true">▾</span>
+    </summary>
+    <div class="multi-filter__options" role="group" aria-labelledby={`${id}-label`}>
+      {matchable && (
+        <div class="multi-filter__match" role="radiogroup" aria-label="Si përputhen zgjedhjet">
+          <label><input type="radio" name={`${name}Match`} value="" checked autocomplete="off" /><span>Cilëndo</span></label>
+          <label><input type="radio" name={`${name}Match`} value="all" autocomplete="off" /><span>Të gjitha</span></label>
+        </div>
+      )}
+      {options.map((option) => (
+        <label><input type="checkbox" name={name} value={option.value} autocomplete="off" /><span>{option.label}</span></label>
+      ))}
+    </div>
+  </details>
+</div>

@@ -4,7 +4,8 @@
   /* Readable minimum sizes */
   body .home-search__label,
   body .filter-search > label,
-  body .filter-grid label > span,
+  body .filter-grid > label > span,
+  body .multi-filter__label,
   body .type-badge,
   body .deadline-badge,
   body .eyebrow,

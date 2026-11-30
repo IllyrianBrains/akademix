@@ -54,6 +54,14 @@ import "../styles/exchange.css";
           Emri dhe kontakti
           <input name="contact" required maxlength="180" />
         </label>
+        <label>
+          LinkedIn (opsional)
+          <input name="linkedin" type="url" maxlength="180" placeholder="https://www.linkedin.com/in/…" />
+        </label>
+        <label>
+          Telefoni (opsional)
+          <input name="phone" type="tel" autocomplete="tel" maxlength="40" />
+        </label>
         <label class="exchange-consent">
           <input name="consent" type="checkbox" required />
           <span>Kam leje të ndaj informacionin dhe kontaktet e përfshira.</span>
@@ -106,6 +114,8 @@ import "../styles/exchange.css";
         `Lidhja: ${data.get("url")}`,
         `Afati: ${data.get("date")}`,
         `Kontakti: ${data.get("contact")}`,
+        `LinkedIn: ${data.get("linkedin")}`,
+        `Telefoni: ${data.get("phone")}`,
       ].join("\n\n");
       const href =
         `mailto:illyrianbrains@gmail.com` +
